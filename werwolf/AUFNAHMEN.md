@@ -2,6 +2,8 @@
 
 Der Erzähler spricht **ernst und gruselig**: langsam, leise, mit Pausen, wie in einem Gruselhörspiel.
 
+Die Sätze hier sind so, wie sie aufgenommen wurden. Kleine Änderungen beim Sprechen sind kein Problem, die Untertitel passe ich dann an.
+
 ## So geht's
 
 - **Eine Datei pro Ansage.** Der Dateiname ist die Kennung, z. B. `seherin_auf.mp3`.
@@ -21,14 +23,14 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ## Spielbeginn
 
-- **start**: „Willkommen in Sankt Georgen. Einem stillen Dorf am Rande des dunklen Waldes. Doch seit einigen Nächten hallt das Heulen der Wölfe durch die Gassen. Und manche flüstern: Die Bestien leben mitten unter uns.“
+- **start**: „Willkommen in Sankt Georgen, einem stillen Dorf am Rande des dunklen Waldes. Doch seit einigen Nächten hallt das Heulen der Wölfe durch die Gassen. Und manche flüstern: Die Bestien leben mitten unter uns.“
 - **anfaenger** (Anfänger-Ansage, abschaltbar): „Bevor die erste Nacht beginnt, hört genau zu. Jeder von euch hat eine geheime Rolle auf seinem Handy. Die meisten sind einfache Dorfbewohner. Doch einige von euch sind Werwölfe. Nachts schließen alle die Augen. Nur wer gerufen wird, öffnet sie und handelt leise an seinem Handy. Tagsüber berät das Dorf und stimmt ab, wen es hinrichtet. Das Dorf gewinnt, wenn alle Werwölfe tot sind. Die Werwölfe gewinnen, wenn sie das Dorf überrannt haben. Sprecht nachts kein Wort. Und traut niemandem.“
-- **rolle_ansehen**: „Nehmt jetzt euer Handy und seht euch heimlich eure Rolle an. Zeigt sie niemandem. Niemandem.“
+- **rolle_ansehen**: „Nehmt jetzt euer Handy und seht euch heimlich eure Rolle an. Zeigt sie niemandem.“
 
 ## Nacht
 
-- **nacht_erste**: „Die erste Nacht bricht über Sankt Georgen herein. Schließt die Augen. Alle.“
-- **nacht**: „Die Nacht senkt sich über Sankt Georgen. Schließt die Augen.“
+- **nacht_erste**: „Die erste Nacht bricht über Sankt Georgen herein. Schließt alle die Augen.“
+- **nacht**: „Die Nacht senkt sich über Sankt Georgen. Schließt alle die Augen.“
 - **amor_auf**: „Amor erwacht. Er wählt zwei Menschen, die sich unsterblich ineinander verlieben werden.“
 - **amor_zu**: „Amor schließt die Augen.“
 - **verliebte_auf**: „Die Verliebten erwachen. Seht auf euer Handy, und dann einander in die Augen. Von nun an ist euer Schicksal verbunden. Stirbt einer, stirbt auch der andere.“
@@ -41,7 +43,7 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **fuchs_zu**: „Der Fuchs schließt die Augen.“
 - **beschuetzer_auf**: „Der Beschützer erwacht. Über wen hält er in dieser Nacht seine schützende Hand?“
 - **beschuetzer_zu**: „Der Beschützer schließt die Augen.“
-- **woelfe_auf_erste**: „Die Werwölfe erwachen. Sie erkennen einander. Und sie wählen ihr erstes Opfer.“
+- **woelfe_auf_erste**: „Die Werwölfe erwachen. Sie erkennen einander und wählen ihr erstes Opfer.“
 - **woelfe_auf**: „Die Werwölfe erwachen. Der Hunger treibt sie. Wen holen sie sich heute Nacht?“
 - **woelfe_zu**: „Die Werwölfe schließen die Augen.“
 - **urwolf_auf**: „Der Urwolf erwacht. Will er das Opfer verschonen, und es zu einem der Seinen machen?“
@@ -55,8 +57,8 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ## Morgen
 
-- **morgen**: „Die Sonne geht auf über Sankt Georgen. Öffnet die Augen.“
-- **keine_opfer**: „Ein Wunder. In dieser Nacht ist niemand gestorben.“
+- **morgen**: „Die Sonne geht auf über Sankt Georgen. Öffnet alle die Augen.“
+- **keine_opfer**: „Ein Wunder! In dieser Nacht ist niemand gestorben!“
 - **ein_opfer** → Name: „Doch nicht alle sind erwacht. In dieser Nacht starb:“
 - **mehr_opfer** → Namen: „Doch das Dorf ist kleiner geworden. In dieser Nacht starben:“
 - **und**: „und“ (nur das eine Wort, ohne Pause davor und danach)

@@ -335,11 +335,11 @@ function rollenKurz(r) { return ROLLEN[r] ? (ROLLEN[r].kurz || ROLLEN[r].name) :
 /* Alle Ansagen des Erzählers. Die Kennung ist zugleich der Dateiname in werwolf/ton/.
    „n: true“ heißt: Danach folgen Spielernamen (Namensaufnahmen). */
 const TEXTE = {
-  start: 'Willkommen in Sankt Georgen. Einem stillen Dorf am Rande des dunklen Waldes. Doch seit einigen Nächten hallt das Heulen der Wölfe durch die Gassen. Und manche flüstern: Die Bestien leben mitten unter uns.',
+  start: 'Willkommen in Sankt Georgen, einem stillen Dorf am Rande des dunklen Waldes. Doch seit einigen Nächten hallt das Heulen der Wölfe durch die Gassen. Und manche flüstern: Die Bestien leben mitten unter uns.',
   anfaenger: 'Bevor die erste Nacht beginnt, hört genau zu. Jeder von euch hat eine geheime Rolle auf seinem Handy. Die meisten sind einfache Dorfbewohner. Doch einige von euch sind Werwölfe. Nachts schließen alle die Augen. Nur wer gerufen wird, öffnet sie und handelt leise an seinem Handy. Tagsüber berät das Dorf und stimmt ab, wen es hinrichtet. Das Dorf gewinnt, wenn alle Werwölfe tot sind. Die Werwölfe gewinnen, wenn sie das Dorf überrannt haben. Sprecht nachts kein Wort. Und traut niemandem.',
-  rolle_ansehen: 'Nehmt jetzt euer Handy und seht euch heimlich eure Rolle an. Zeigt sie niemandem. Niemandem.',
-  nacht_erste: 'Die erste Nacht bricht über Sankt Georgen herein. Schließt die Augen. Alle.',
-  nacht: 'Die Nacht senkt sich über Sankt Georgen. Schließt die Augen.',
+  rolle_ansehen: 'Nehmt jetzt euer Handy und seht euch heimlich eure Rolle an. Zeigt sie niemandem.',
+  nacht_erste: 'Die erste Nacht bricht über Sankt Georgen herein. Schließt alle die Augen.',
+  nacht: 'Die Nacht senkt sich über Sankt Georgen. Schließt alle die Augen.',
   amor_auf: 'Amor erwacht. Er wählt zwei Menschen, die sich unsterblich ineinander verlieben werden.',
   amor_zu: 'Amor schließt die Augen.',
   verliebte_auf: 'Die Verliebten erwachen. Seht auf euer Handy, und dann einander in die Augen. Von nun an ist euer Schicksal verbunden. Stirbt einer, stirbt auch der andere.',
@@ -352,7 +352,7 @@ const TEXTE = {
   fuchs_zu: 'Der Fuchs schließt die Augen.',
   beschuetzer_auf: 'Der Beschützer erwacht. Über wen hält er in dieser Nacht seine schützende Hand?',
   beschuetzer_zu: 'Der Beschützer schließt die Augen.',
-  woelfe_auf_erste: 'Die Werwölfe erwachen. Sie erkennen einander. Und sie wählen ihr erstes Opfer.',
+  woelfe_auf_erste: 'Die Werwölfe erwachen. Sie erkennen einander und wählen ihr erstes Opfer.',
   woelfe_auf: 'Die Werwölfe erwachen. Der Hunger treibt sie. Wen holen sie sich heute Nacht?',
   woelfe_zu: 'Die Werwölfe schließen die Augen.',
   urwolf_auf: 'Der Urwolf erwacht. Will er das Opfer verschonen, und es zu einem der Seinen machen?',
@@ -363,8 +363,8 @@ const TEXTE = {
   boeser_zu: 'Der große böse Wolf schließt die Augen.',
   hexe_auf: 'Die Hexe erwacht. Sie sieht, wen es heute Nacht getroffen hat. Wird sie heilen? Oder töten?',
   hexe_zu: 'Die Hexe schließt die Augen.',
-  morgen: 'Die Sonne geht auf über Sankt Georgen. Öffnet die Augen.',
-  keine_opfer: 'Ein Wunder. In dieser Nacht ist niemand gestorben.',
+  morgen: 'Die Sonne geht auf über Sankt Georgen. Öffnet alle die Augen.',
+  keine_opfer: 'Ein Wunder! In dieser Nacht ist niemand gestorben!',
   ein_opfer: 'Doch nicht alle sind erwacht. In dieser Nacht starb:',
   mehr_opfer: 'Doch das Dorf ist kleiner geworden. In dieser Nacht starben:',
   und: 'und',
@@ -1089,7 +1089,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '3';
+const APP_V = '4';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1477,7 +1477,7 @@ const TON = {
   },
   lautstaerke(v) { ST.set('amb', v); if (this.ambVol) this.ambVol.gain.value = v; },
 
-  /* --- Atmosphäre: Wind, Grillen, Wolfsgeheul nachts, Vögel am Tag --- */
+  /* --- Atmosphäre: Wind und Wolfsgeheul nachts, Vögel am Tag --- */
   stimmung(art) {
     if (!this.ctx || SCHNELL || art === this.art) return;
     this.art = art;
@@ -1497,7 +1497,6 @@ const TON = {
         const o = c.createOscillator(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = Math.random() * 12 - 6;
         const g = c.createGain(); g.gain.value = 0.016; o.connect(g); g.connect(grp.g); o.start(); grp.nodes.push(o);
       }
-      grp.timer.push(this.takt(() => this.zirpen(grp.g), 300, 1300));
       grp.timer.push(this.takt(() => this.heulen(), 25000, 60000, 9000));
     } else grp.timer.push(this.takt(() => this.vogel(grp.g), 2500, 9000, 1500));
     this.akt = grp;
@@ -1515,13 +1514,6 @@ const TON = {
     setTimeout(() => { grp.nodes.forEach(n => { try { n.stop(); } catch (_) {} }); try { grp.g.disconnect(); } catch (_) {} }, 3500);
   },
   pan(ziel) { const c = this.ctx; if (!c.createStereoPanner) return ziel; const p = c.createStereoPanner(); p.pan.value = Math.random() * 1.6 - 0.8; p.connect(ziel); return p; },
-  zirpen(ziel) {
-    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
-    o.frequency.value = 4100 + Math.random() * 600; g.gain.value = 0;
-    const n = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < n; i++) { const s = t + i * 0.055; g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(0.022, s + 0.01); g.gain.linearRampToValueAtTime(0, s + 0.04); }
-    o.connect(g); g.connect(this.pan(ziel)); o.start(t); o.stop(t + n * 0.055 + 0.05);
-  },
   vogel(ziel) {
     const c = this.ctx, t0 = c.currentTime, o = c.createOscillator(), g = c.createGain();
     const n = 2 + Math.floor(Math.random() * 4), f = 2300 + Math.random() * 1500;
@@ -1849,7 +1841,7 @@ async function hostNeu() {
   if (HS.laden) return;
   HS.laden = true; render();
   await TON.init();
-  G = neuesSpiel(); HS.lastPriv = {}; HS.fremd = new Set(); HS.stimmen = new Set(); HS.online = new Set();
+  G = neuesSpiel(); Object.assign(G.opts, ST.get('opts', {})); HS.lastPriv = {}; HS.fremd = new Set(); HS.stimmen = new Set(); HS.online = new Set();
   H = makeHost(HOST_H);
   try { await H.create(); }
   catch (e) { HS.laden = false; H = null; G = null; toast(netErrorText(e), 6000); render(); return; }
@@ -1991,7 +1983,7 @@ function hRollen() {
     opt('hauptmann', 'Hauptmann', 'Am ersten Tag wählt das Dorf einen Hauptmann. Seine Stimme zählt doppelt.') +
     '<div class="optrow"><div class="info"><b>Diskussionszeit</b><div class="mut klein">So lange wird jeden Tag beraten, bevor abgestimmt wird.</div></div>' +
     '<div class="stepper"><button class="btn leise" data-h="diskminus">−</button><b>' + G.opts.diskMin + '</b><button class="btn leise" data-h="diskplus">+</button></div><span class="mut">Min.</span></div>' +
-    opt('anfaenger', 'Anfänger-Ansage', 'Vor der ersten Nacht erklärt der Erzähler kurz das Spiel.') + '</div>' + festeHtml() +
+    opt('anfaenger', 'Anfänger-Ansage', 'Vor der ersten Nacht erklärt der Erzähler das Spiel. Für Neulinge einschalten, sonst aus. Wird gemerkt.') + '</div>' + festeHtml() +
     '<div class="fuss"><div class="status' + (c.ok ? (c.warn ? ' warn' : '') : ' schlecht') + '" style="flex:1;min-width:240px">' +
     n + ' Spieler · ' + woelfe + (woelfe === 1 ? ' Wolf' : ' Wölfe') + ' · ' + (m.dorfbewohner || 0) + ' Dorfbewohner' + (c.text || c.warn ? '<br>' + esc(c.text || c.warn) : '') + '</div>' +
     '<button class="btn rot" data-h="zuSitzen"' + (c.ok ? '' : ' disabled') + '>' + (mitSitzen(m) ? 'Weiter: Sitzordnung ›' : 'Spiel starten ›') + '</button></div></div>';
@@ -2158,9 +2150,9 @@ function hostKlick(h, v) {
     case 'wplus': G.mix.werwolf = (G.mix.werwolf || 0) + 1; G.mixAuto = false; mixAuffuellen(G); push(); return;
     case 'wminus': G.mix.werwolf = Math.max(0, (G.mix.werwolf || 0) - 1); G.mixAuto = false; mixAuffuellen(G); push(); return;
     case 'vorschlag': G.mixAuto = true; G.mix = rollenVorschlag(G.players.length); push(); return;
-    case 'opt': G.opts[v] = !G.opts[v]; push(); sichern(); return;
-    case 'diskplus': G.opts.diskMin = Math.min(10, G.opts.diskMin + 1); push(); return;
-    case 'diskminus': G.opts.diskMin = Math.max(1, G.opts.diskMin - 1); push(); return;
+    case 'opt': G.opts[v] = !G.opts[v]; ST.set('opts', G.opts); push(); sichern(); return;
+    case 'diskplus': G.opts.diskMin = Math.min(10, G.opts.diskMin + 1); ST.set('opts', G.opts); push(); return;
+    case 'diskminus': G.opts.diskMin = Math.max(1, G.opts.diskMin - 1); ST.set('opts', G.opts); push(); return;
     case 'zuSitzen': if (!mixPruefen(G).ok) return; if (mitSitzen(G.mix)) { HS.sitz = []; HS.screen = 'sitze'; break; } spielStarten(); return;
     case 'sitz': if (!HS.sitz.includes(v)) HS.sitz.push(v); break;
     case 'sitzReset': HS.sitz = []; break;
