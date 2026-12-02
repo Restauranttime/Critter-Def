@@ -89,7 +89,10 @@ async function partie(n, seed) {
   if (!api.mixPruefen(G).ok) G.mix = api.rollenVorschlag(n);
   G.opts = { hauptmann: rnd() < 0.5, diskMin: 3, anfaenger: rnd() < 0.5 };
   G.order = G.order.slice().sort(() => rnd() - 0.5);
+  // Manchmal feste Rollen wie im Testspiel
+  if (rnd() < 0.3) { const rs = api.ROLLEN_REIHE.filter(r => G.mix[r]); G.feste = { [G.players[0].id]: rs[Math.floor(rnd() * rs.length)] }; }
   api.rollenVerteilen(G);
+  if (G.feste && G.players[0].role !== G.feste[G.players[0].id]) throw new Error('Feste Rolle nicht vergeben');
   // Bis zu zweimal mitten im Spiel abbrechen und aus einer JSON-Kopie fortsetzen
   let state = G;
   for (let versuch = 0; ; versuch++) {
