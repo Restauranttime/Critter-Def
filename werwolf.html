@@ -95,6 +95,7 @@ label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 12px 0
 .overlay { position: fixed !important; inset: 0; z-index: 50 !important; background: rgba(3,4,8,.82); display: flex; align-items: center; justify-content: center;
   padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: blende .2s; }
 @keyframes blende { from { opacity: 0; } to { opacity: 1; } }
+.overlay.still { animation: none; }
 .overlay > .karte { width: min(560px, 100%); max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
 .menu .btn { width: 100%; margin-top: 8px; justify-content: flex-start; }
 .scrollbar { overflow: auto; -webkit-overflow-scrolling: touch; }
@@ -456,6 +457,15 @@ function rollenVerteilen(G) {
   for (const r of ROLLEN_REIHE) for (let i = 0; i < (G.mix[r] || 0); i++) liste.push(r);
   if (liste.length !== G.players.length) throw new Error('Rollenzahl passt nicht');
   const m = mischen(liste);
+  // Testspiele: Ein Spieler kann eine feste Rolle bekommen (G.feste: Spieler-ID -> Rolle)
+  const fix = new Set();
+  for (const pid of Object.keys(G.feste || {})) {
+    const i = G.players.findIndex(p => p.id === pid), r = G.feste[pid];
+    if (i < 0 || !r) continue;
+    const j = m.findIndex((x, k) => x === r && !fix.has(k));
+    if (j < 0) continue;
+    const t = m[i]; m[i] = m[j]; m[j] = t; fix.add(i);
+  }
   G.players.forEach((p, i) => {
     p.role = m[i]; p.faction = ROLLEN[p.role].team; p.alive = true; p.news = [];
     delete p.lover; delete p.lostPower; delete p.infiziert; delete p.zaeh; delete p.depp; delete p.tod; delete p.wahl;
@@ -1079,7 +1089,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '1';
+const APP_V = '2';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1312,8 +1322,20 @@ function regelnOverlay(attr, zu) {
 }
 /* Setzt neues HTML nur, wenn es sich geändert hat, und behält Scrollpositionen */
 const CACHE = { app: '', ov: '' };
+let CACHE_T = {};
+function setzeTeil(id, html) {
+  if (CACHE_T[id] === html) return;
+  const el = document.getElementById(id); if (!el) return;
+  const sc = {}; el.querySelectorAll('[data-scroll]').forEach(x => { sc[x.dataset.scroll] = x.scrollTop; });
+  el.innerHTML = html; CACHE_T[id] = html;
+  el.querySelectorAll('[data-scroll]').forEach(x => { if (sc[x.dataset.scroll] != null) x.scrollTop = sc[x.dataset.scroll]; });
+}
+let OV_KEY = '';
 function setze(id, html) {
+  // Ein schon offenes Fenster wird beim Aktualisieren nicht nochmal eingeblendet
+  if (id === 'ov') { const key = html.slice(0, 90); if (html && key === OV_KEY) html = html.replace('class="overlay"', 'class="overlay still"'); OV_KEY = html ? key : ''; }
   if (CACHE[id] === html) return;
+  if (id === 'app') CACHE_T = {};
   const el = document.getElementById(id);
   if (id === 'app' && MODUS === 'handy' && PS.screen === 'beitreten' && document.activeElement && document.activeElement.tagName === 'INPUT' && el.contains(document.activeElement) && !PS.erzwingen) return;
   PS.erzwingen = false;
@@ -1324,7 +1346,7 @@ function setze(id, html) {
 let RENDER_T = 0;
 function render() { if (!RENDER_T) RENDER_T = setTimeout(() => { RENDER_T = 0; renderJetzt(); }, 16); }
 function renderJetzt() { if (MODUS === 'handy') handyRender(); else hostRender(); uhren(); }
-function allesNeu() { CACHE.app = ''; CACHE.ov = ''; render(); }
+function allesNeu() { CACHE.app = ''; CACHE.ov = ''; CACHE_T = {}; render(); }
 
 /* ==========================================================================
    TON: Erzähler-Stimme, Namensaufnahmen und Geräusche (nur auf dem iPad)
@@ -1747,7 +1769,7 @@ function laufen() {
     .catch(e => { if (gen !== GEN || e instanceof Abbruch) return; console.error(e); toast('Fehler im Spielablauf: ' + e.message, 8000); });
 }
 function spielEnde() {
-  if (G && G.phase === 'ende' && !G.statDone) { statistikEintragen(G); G.statDone = true; sichern(); }
+  if (G && G.phase === 'ende' && !G.statDone) { if (!testSpiel()) statistikEintragen(G); G.statDone = true; sichern(); }
   push();
 }
 
@@ -1894,11 +1916,14 @@ function botDazu() {
 /* ---------- Bildschirme am iPad ---------- */
 function hostRender() {
   const f = { start: hStart, lobby: hLobby, rollen: hRollen, sitze: hSitze, spiel: hSpiel, stat: hStat }[HS.screen] || hStart;
+  HS.teile = null;
   setze('app', (G || HS.screen === 'start' || HS.screen === 'stat') ? f() : hStart());
+  if (HS.teile) for (const id of Object.keys(HS.teile)) setzeTeil(id, HS.teile[id]);
   let ov = '';
   if (HS.menu === 'haupt') ov = hMenu();
   else if (HS.menu === 'handys' && G && H) ov = hHandys();
   else if (HS.menu === 'regeln') ov = regelnOverlay('h', 'menuzu');
+  else if (HS.menu === 'blick' && G) ov = hBlick();
   setze('ov', ov);
 }
 function hStart() {
@@ -1929,14 +1954,14 @@ function hLobby() {
   }).join('');
   return '<div class="scr lobby">' + himmel('nacht') +
     '<div class="kopf"><button class="btn rund leise" data-h="lobbyZurueck" aria-label="Zurück">‹</button><h2>Neues Spiel</h2>' +
-    (TEST ? '<button class="btn klein leise" data-h="bot">+ Testspieler</button>' : '') + '</div>' +
+    '<button class="btn klein leise" data-h="bot">+ Testspieler</button><button class="btn klein leise" data-h="bot5">+5</button></div>' +
     '<div class="lobbygrid">' +
     '<div class="karte qrkarte"><div class="qr">' + qrSvg(joinUrl()) + '</div><div class="codegross">' + esc(H.code) + '</div>' +
     '<p class="mut">Handy-Kamera auf den QR-Code halten. Oder in der Werwolf-App auf „Mitspielen“ tippen und den Code eingeben.</p></div>' +
     '<div class="karte scrollbar" data-scroll="lobby"><h3>Im Dorf (' + n + ')</h3>' +
     (n ? '<div class="spielerliste">' + rows + '</div>' : '<p class="mut">Noch niemand da. Wer beitritt, erscheint hier.</p>') + '</div>' +
     '</div>' +
-    '<div class="fuss"><span class="mut">' + (n < 6 ? 'Mit 6 oder mehr Leuten macht es am meisten Spaß.' : 'Alle da? Dann weiter zu den Rollen.') + '</span>' +
+    '<div class="fuss"><span class="mut">' + (testSpiel() ? 'Testspiel: Die Testspieler handeln von selbst. Es zählt nicht für die Statistik.' : n < 6 ? 'Mit 6 oder mehr Leuten macht es am meisten Spaß. Allein? Füge Testspieler hinzu.' : 'Alle da? Dann weiter zu den Rollen.') + '</span>' +
     '<button class="btn rot" data-h="zuRollen"' + (n < 3 ? ' disabled' : '') + '>Weiter: Rollen ›</button></div></div>';
 }
 function hRollen() {
@@ -1961,10 +1986,22 @@ function hRollen() {
     opt('hauptmann', 'Hauptmann', 'Am ersten Tag wählt das Dorf einen Hauptmann. Seine Stimme zählt doppelt.') +
     '<div class="optrow"><div class="info"><b>Diskussionszeit</b><div class="mut klein">So lange wird jeden Tag beraten, bevor abgestimmt wird.</div></div>' +
     '<div class="stepper"><button class="btn leise" data-h="diskminus">−</button><b>' + G.opts.diskMin + '</b><button class="btn leise" data-h="diskplus">+</button></div><span class="mut">Min.</span></div>' +
-    opt('anfaenger', 'Anfänger-Ansage', 'Vor der ersten Nacht erklärt der Erzähler kurz das Spiel.') + '</div>' +
+    opt('anfaenger', 'Anfänger-Ansage', 'Vor der ersten Nacht erklärt der Erzähler kurz das Spiel.') + '</div>' + festeHtml() +
     '<div class="fuss"><div class="status' + (c.ok ? (c.warn ? ' warn' : '') : ' schlecht') + '" style="flex:1;min-width:240px">' +
     n + ' Spieler · ' + woelfe + (woelfe === 1 ? ' Wolf' : ' Wölfe') + ' · ' + (m.dorfbewohner || 0) + ' Dorfbewohner' + (c.text || c.warn ? '<br>' + esc(c.text || c.warn) : '') + '</div>' +
     '<button class="btn rot" data-h="zuSitzen"' + (c.ok ? '' : ' disabled') + '>' + (mitSitzen(m) ? 'Weiter: Sitzordnung ›' : 'Spiel starten ›') + '</button></div></div>';
+}
+function testSpiel() { return !!(G && G.players.some(p => p.bot)); }
+function festeHtml() {
+  const echte = G.players.filter(p => !p.bot);
+  if (!testSpiel() || !echte.length) return '';
+  G.feste = G.feste || {};
+  for (const k of Object.keys(G.feste)) if (!P(G, k) || !G.mix[G.feste[k]]) delete G.feste[k];
+  const rollen = ROLLEN_REIHE.filter(r => G.mix[r]);
+  return '<div class="abschn">Testspiel</div><div class="karte" style="padding:4px 8px">' + echte.map(p =>
+    '<div class="optrow"><div class="info"><b>Rolle für ' + esc(p.name) + '</b><div class="mut klein">So kannst du jede Rolle selbst ausprobieren.</div></div>' +
+    '<select class="feld" style="width:auto;font-size:17px;padding:10px 12px" data-feste="' + p.id + '"><option value="">Zufällig</option>' +
+    rollen.map(r => '<option value="' + r + '"' + (G.feste[p.id] === r ? ' selected' : '') + '>' + esc(ROLLEN[r].sym + ' ' + ROLLEN[r].name) + '</option>').join('') + '</select></div>').join('') + '</div>';
 }
 function ringHtml(liste, n, mitte, status) {
   const toks = liste.map((p, i) => {
@@ -2007,11 +2044,16 @@ function hSpiel() {
   else if (nacht) mitte = '<div class="mondbox" style="width:min(38vw,38vh,320px)">' + MOND + '</div>' + (ph === 'start' ? '<div class="mixchips">' + mixChips(G.mix) + '</div>' : '');
   else mitte = ringHtml(reihe, reihe.length, s.baer === 'brummt' ? '<div style="font-size:54px">🐻</div><div class="grossinfo" style="font-size:24px">Der Bär brummt!</div>' : '<div class="mixchips">' + mixChips(G.mix) + '</div>', true) +
     (r && !nacht ? '<div class="mut">Warte auf eine Entscheidung am Handy …</div>' : '');
+  // Die Bereiche werden einzeln aktualisiert, damit Animationen (Untertitel, Todeskarten) nicht bei jeder Änderung neu starten.
+  HS.teile = {
+    't-kopf': '<div class="stitel">' + esc(titel) + '</div>' + (PAUSE ? '<span class="chip" style="color:#f0c060">⏸ Pause</span>' : '') +
+      '<span class="chip">Code ' + esc(H.code) + '</span><button class="btn rund leise" data-h="menu" aria-label="Menü">☰</button>',
+    't-mitte': mitte,
+    't-zeile': s.line ? '<div class="untertitel">' + esc(s.line) + '</div>' : '',
+    't-knopf': HALT ? '<button class="btn leise" data-h="skip">Weiter ›</button>' : ''
+  };
   return '<div class="scr spiel">' + himmel(nacht ? 'nacht' : 'tag') +
-    '<div class="skopf"><div class="stitel">' + esc(titel) + '</div>' + (PAUSE ? '<span class="chip" style="color:#f0c060">⏸ Pause</span>' : '') +
-    '<span class="chip">Code ' + esc(H.code) + '</span><button class="btn rund leise" data-h="menu" aria-label="Menü">☰</button></div>' +
-    '<div class="smitte">' + mitte + '</div>' +
-    '<div class="sfuss">' + (s.line ? '<div class="untertitel">' + esc(s.line) + '</div>' : '') + (HALT ? '<button class="btn leise" data-h="skip">Weiter ›</button>' : '') + '</div></div>';
+    '<div class="skopf" id="t-kopf"></div><div class="smitte" id="t-mitte"></div><div class="sfuss"><div id="t-zeile"></div><div id="t-knopf"></div></div></div>';
 }
 function abstimmHtml(r) {
   const f = r.ids.filter(i => r.ans[i] !== undefined);
@@ -2035,6 +2077,7 @@ function endeKarte(p, gw) {
     (p.alive ? 'überlebt' : esc(TOD_TEXT[p.tod.wie] + ' (' + p.tod.wann + ')')) + '</span></div></div>';
 }
 function hEnde() {
+  HS.teile = null;
   const gw = new Set(gewinner(G));
   const karten = G.order.map(id => P(G, id)).filter(Boolean).map(p => endeKarte(p, gw)).join('');
   return '<div class="scr ende spiel">' + himmel(G.winner === 'dorf' ? 'tag' : 'nacht') +
@@ -2062,8 +2105,21 @@ function hMenu() {
     '<div class="optrow" style="padding:12px 4px"><div class="info">Nachtgeräusche</div><input type="range" min="0" max="1" step="0.05" value="' + HS.ambWert + '" data-amb style="width:50%"></div>' +
     '<button class="btn" data-h="handys">📱  Handys & Code</button>' +
     '<button class="btn" data-h="regelnM">📖  Rollen & Regeln</button>' +
+    (testSpiel() ? '<button class="btn" data-h="blick">🔍  Spielleiter-Blick (nur Testspiel)</button>' : '') +
     '<button class="btn" data-h="abbrechen" style="color:#f19a9a">✕  Spiel abbrechen</button>' +
     '<button class="btn leise" data-h="menuzu">Schließen</button></div></div>';
+}
+function hBlick() {
+  const reihe = G.order.map(id => P(G, id)).filter(Boolean), r = G.req;
+  const seite = p => p.faction === 'wolf' ? 'Wolf' : p.faction === 'weiss' ? 'allein' : 'Dorf';
+  const rows = reihe.map(p => '<div class="srow' + (p.alive ? '' : ' tot') + '"' + (p.alive ? '' : ' style="opacity:.55"') + '>' + (p.role ? rollenBild(p.role, 'mini') : '') +
+    '<span class="n">' + esc(p.name) + (G.hauptmann === p.id ? ' 👑' : '') + (p.lover ? ' ❤' : '') + (p.alive ? '' : ' ✝') + (p.bot ? '' : ' 📱') + '</span>' +
+    (p.role ? '<span class="chip ' + p.faction + '">' + esc(rollenKurz(p.role)) + (p.infiziert ? ' · verwandelt' : '') + ' · ' + seite(p) + '</span>' : '') + '</div>').join('');
+  const frage = r ? '<div class="hinweis gold" style="margin-top:10px"><b>Gerade gefragt:</b> ' + esc(r.titel || r.type) + ' → ' + r.ids.map(i => esc(nm(G, i)) + (r.ans[i] !== undefined ? ' ✓' : ' …')).join(', ') + '</div>' : '';
+  return '<div class="overlay" data-h="menuzu"><div class="karte" data-h="nix" data-scroll="blick"><h3>Spielleiter-Blick</h3><p class="mut klein">Nur in Testspielen. 📱 = echtes Handy.</p>' + frage +
+    '<div class="geistliste" style="margin-top:10px">' + (rows || '<p class="mut">Das Spiel hat noch nicht begonnen.</p>') + '</div>' +
+    '<h3 style="margin-top:16px">Was geschah (neueste oben)</h3>' + zeitleisteHtml(G.log, true) +
+    '<button class="btn voll" style="margin-top:12px" data-h="menuzu">Schließen</button></div></div>';
 }
 function hHandys() {
   return '<div class="overlay" data-h="menuzu"><div class="karte" data-h="nix"><h3>Handys verbinden</h3>' +
@@ -2081,12 +2137,14 @@ function hostKlick(h, v) {
     case 'mitspielen': handyStart(''); return;
     case 'handyWeiter': { const r = ST.get('raum', null); if (r) { handyStart(r.code); beitreten(); } return; }
     case 'regeln': case 'regelnM': HS.menu = 'regeln'; break;
+    case 'blick': HS.menu = 'blick'; break;
     case 'menuzu': HS.menu = null; break;
     case 'stat': HS.zurueck = HS.screen; HS.screen = 'stat'; break;
     case 'statZurueck': HS.screen = G ? (HS.zurueck || 'spiel') : 'start'; break;
     case 'statReset': if (confirm('Statistik wirklich löschen?')) { ST.del('statistik'); ST.del('runden'); } break;
     case 'lobbyZurueck': if (!G.players.length || confirm('Spiel schließen? Alle Handys werden getrennt.')) { hostBeenden(); return; } break;
     case 'bot': botDazu(); return;
+    case 'bot5': for (let i = 0; i < 5; i++) botDazu(); return;
     case 'kick': { const p = P(G, v); if (p && G.phase === 'lobby') { if (p.uid && !p.bot) H.sendPriv(p.uid, JSON.stringify({ weg: true })); delete HS.lastPriv[p.uid]; spielerWeg(G, v); mixAnpassen(); push(); sichern(); } return; }
     case 'hoer': { const p = P(G, v); if (p) TON.init().then(() => TON.name(p.uid, p.name)); return; }
     case 'zuRollen': HS.screen = 'rollen'; break;
@@ -2236,7 +2294,9 @@ function pSpiel() {
 }
 function fristHtml(r) {
   if (!r.bis) return '';
-  return '<div class="frist"><i data-frist="' + r.bis + '" data-start="' + (PS.fristStart[r.rid] || Date.now()) + '" style="width:100%"></i></div>';
+  const start = PS.fristStart[r.rid] || Date.now(), bis = r.bis - CL.offset;
+  const w = Math.max(0, Math.min(100, 100 * (bis - Date.now()) / Math.max(1, bis - start)));
+  return '<div class="frist"><i data-frist="' + r.bis + '" data-start="' + start + '" style="width:' + w.toFixed(1) + '%"></i></div>';
 }
 function karteVorne(pr) {
   const R = ROLLEN[pr.rolle] || {};
@@ -2267,7 +2327,8 @@ function karteRueck(txt) {
 }
 function halteKarte(pr) { return '<div class="halten" data-p="halten">' + (PS.zeig ? karteVorne(pr) : karteRueck('Gedrückt halten, um deine Rolle zu sehen')) + '</div>'; }
 function reqHtml(r, pr) {
-  const kopf = '<div class="aufgabe">' + (r.herz ? '<div class="herz">❤</div>' : '') + '<h2>' + esc(r.titel) + '</h2>' + fristHtml(r) + (r.text ? '<p style="font-size:18px">' + esc(r.text) + '</p>' : '') + '</div>';
+  const fr = fristHtml(r);
+  const kopf = '<div class="aufgabe">' + (r.herz ? '<div class="herz">❤</div>' : '') + '<h2>' + esc(r.titel) + '</h2>' + fr + (r.text ? '<p style="font-size:18px">' + esc(r.text) + '</p>' : '') + '</div>';
   const wartet = PS.gesendet === r.rid && r.mein === null;
   if (r.type === 'ok') {
     if (r.zeigeRolle) return '<div class="aufgabe"><h2>Deine Rolle</h2><p class="mut">Halte die Karte gedrückt. Niemand darf zusehen!</p></div>' + halteKarte(pr) +
@@ -2300,7 +2361,7 @@ function reqHtml(r, pr) {
   // wahl und stimme
   if (r.mein !== null) {
     const namen = r.mein.map(id => nameVon(r.ziele, id));
-    return kopf.replace(fristHtml(r), '') + '<div class="hinweis gruen">✓ ' + (namen.length ? 'Gewählt: ' + esc(namen.join(' und ')) : esc(r.ohne || 'Niemand gewählt')) + '</div>' +
+    return kopf.replace(fr, '') + '<div class="hinweis gruen">✓ ' + (namen.length ? 'Gewählt: ' + esc(namen.join(' und ')) : esc(r.ohne || 'Niemand gewählt')) + '</div>' +
       '<p class="mut">' + (r.type === 'stimme' ? 'Warte auf die anderen …' : CL.pub && CL.pub.phase === 'nacht' ? 'Schließ die Augen.' : 'Danke!') + '</p>';
   }
   const n = r.anzahl || 1;
@@ -2464,6 +2525,13 @@ document.addEventListener('input', e => {
   if (t.id === 'fcode') { PS.code = t.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); t.value = PS.code; }
   else if (t.id === 'fname') PS.name = t.value;
   else if (t.dataset && t.dataset.amb !== undefined) { HS.ambWert = +t.value; TON.lautstaerke(+t.value); }
+});
+document.addEventListener('change', e => {
+  const pid = e.target.dataset && e.target.dataset.feste;
+  if (!pid || !G) return;
+  G.feste = G.feste || {};
+  if (e.target.value) G.feste[pid] = e.target.value; else delete G.feste[pid];
+  push(); sichern();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'fcode' || e.target.id === 'fname')) { e.target.blur(); beitreten(); } });
 document.addEventListener('pointerdown', e => { if (e.target.closest('[data-p="halten"]')) { e.preventDefault(); PS.zeig = true; renderJetzt(); } });

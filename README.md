@@ -19,7 +19,7 @@ Neun Handy-Spiele im Browser:
   - **Am Ende** gibt es einen Rückblick mit allen Rollen und einer Zeitleiste jeder Nacht, dazu eine Statistik über alle Spiele auf dem iPad.
   - **Stimmung:** Der Stil ist düster. Wind, Grillen und Wolfsgeheul nachts, die Kirchenglocke am Morgen, Herzschlag und Trommelwirbel kommen aus dem Code.
   - **Ansagen und Bilder:** Die Sprachaufnahmen liegen in `werwolf/ton/` (welche Sätze es gibt, steht in [`werwolf/AUFNAHMEN.md`](werwolf/AUFNAHMEN.md)), die Bilder in `werwolf/bilder/` (siehe [`werwolf/BILDER.md`](werwolf/BILDER.md)). Fehlt eine Aufnahme, liest die iOS-Stimme den Satz. Fehlt ein Bild, steht ein Symbol auf der Karte.
-  - **Technik:** Läuft über dasselbe Firebase-Projekt wie Football Empire (einmalige Einrichtung siehe unten). Mit `?lokal=1` lässt es sich ohne Internet in mehreren Tabs testen, dort gibt es auch Testspieler. `node tools/werwolf-sim.mjs` spielt tausende Partien durch und prüft die Regeln. Lässt sich über Safari mit „Zum Home-Bildschirm“ als Vollbild-App installieren.
+  - **Technik:** Läuft über dasselbe Firebase-Projekt wie Football Empire (einmalige Einrichtung siehe unten). Zum Ausprobieren allein gibt es in der Lobby Testspieler, die von selbst handeln. In so einem Testspiel lässt sich bei den Rollen festlegen, welche Rolle das eigene Handy bekommt. Im Menü des iPads zeigt der „Spielleiter-Blick“ alle Rollen und die Zeitleiste. Testspiele zählen nicht für die Statistik. Mit `?lokal=1` lässt es sich ohne Internet in mehreren Tabs eines Browsers testen. `node tools/werwolf-sim.mjs` spielt tausende Partien durch und prüft die Regeln. Lässt sich über Safari mit „Zum Home-Bildschirm“ als Vollbild-App installieren.
 
 ## Football Empire einrichten (einmalig)
 
