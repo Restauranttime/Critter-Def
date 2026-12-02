@@ -28,7 +28,6 @@ Hänge an jeden Prompt noch an: `portrait format 2:3, single character centered,
 | `beschuetzer.jpg` | Beschützer | a protective guardian in a worn cloak holding up a round wooden shield and a torch, standing in front of a house door |
 | `maedchen.jpg` | Kleines Mädchen | a little girl in a nightgown peeking through her fingers from behind a curtain, frightened wide eyes, wolf shadows outside the window |
 | `fuchs.jpg` | Fuchs | a cunning red fox with sharp eyes sniffing the air on a misty village path, tail curled, moonlight on its fur |
-| `baerenfuehrer.jpg` | Bärenführer | a bearded bear tamer with a large brown bear on a chain beside him, the bear growling, cobblestone square |
 | `aeltester.jpg` | Dorfältester | a very old village elder with a long white beard and a gnarled walking stick, deep wrinkles, stern wise eyes, sitting by a fire |
 | `dorfdepp.jpg` | Dorfdepp | a goofy village fool with a crooked grin, patched clothes and a jester-like cap, holding a turnip, slightly cross-eyed |
 | `ritter.jpg` | Ritter mit rostigem Schwert | an old knight in battered armour leaning on a rusty, notched sword, tired but proud, dried blood on the blade |
@@ -56,4 +55,4 @@ Hänge hier an: `landscape format 4:3, wide establishing shot, no characters in 
 
 ---
 
-Zusammen sind das **22 Bilder**. Am wichtigsten sind die 17 Rollenkarten, danach Rückseite, Hintergründe und App-Symbol.
+Zusammen sind das **21 Bilder**. Am wichtigsten sind die 16 Rollenkarten, danach Rückseite, Hintergründe und App-Symbol.

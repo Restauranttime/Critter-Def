@@ -316,8 +316,6 @@ const ROLLEN = {
     text: 'Wenn die Werwölfe erwachen, darfst du heimlich durch die Finger blinzeln. Aber Vorsicht: Erwischen dich die Wölfe, bist du sicher ihr nächstes Opfer. Am Handy musst du nichts tun.' },
   fuchs: { name: 'Fuchs', team: 'dorf', sym: '🦊',
     text: 'Jede Nacht zeigst du auf einen Menschen und erfährst, ob er oder einer seiner beiden Sitznachbarn ein Werwolf ist. Ist kein Wolf dabei, verlierst du deine Spürnase für den Rest des Spiels.' },
-  baerenfuehrer: { name: 'Bärenführer', team: 'dorf', sym: '🐻',
-    text: 'Jeden Morgen brummt dein Bär, wenn einer deiner beiden Sitznachbarn ein Werwolf ist. Das hört das ganze Dorf. Am Handy musst du nichts tun.' },
   aeltester: { name: 'Dorfältester', team: 'dorf', sym: '👴',
     text: 'Du bist zäh: Den ersten Angriff der Wölfe überlebst du. Tötet dich aber das Dorf (durch Abstimmung, den Jäger oder das Gift der Hexe), verlieren alle Dorfbewohner vor Scham ihre Fähigkeiten.' },
   dorfdepp: { name: 'Dorfdepp', team: 'dorf', sym: '🤪',
@@ -325,7 +323,7 @@ const ROLLEN = {
   ritter: { name: 'Ritter mit rostigem Schwert', kurz: 'Ritter', team: 'dorf', sym: '⚔️',
     text: 'Fressen dich die Werwölfe, verletzt dein rostiges Schwert den ersten Werwolf links von dir. Er stirbt in der nächsten Nacht an Wundstarrkrampf.' }
 };
-const ROLLEN_REIHE = ['werwolf', 'urwolf', 'boeser', 'weisser', 'wolfshund', 'dorfbewohner', 'seherin', 'hexe', 'jaeger', 'amor', 'beschuetzer', 'maedchen', 'fuchs', 'baerenfuehrer', 'aeltester', 'dorfdepp', 'ritter'];
+const ROLLEN_REIHE = ['werwolf', 'urwolf', 'boeser', 'weisser', 'wolfshund', 'dorfbewohner', 'seherin', 'hexe', 'jaeger', 'amor', 'beschuetzer', 'maedchen', 'fuchs', 'aeltester', 'dorfdepp', 'ritter'];
 const SONDER = ROLLEN_REIHE.filter(r => !ROLLEN[r].mehr);
 const WOLF_ROLLEN = ['werwolf', 'urwolf', 'boeser', 'weisser'];
 function rollenZiel(r) { const R = ROLLEN[r]; return R.ziel || (R.team === 'wolf' ? ZIEL_WOLF : ZIEL_DORF); }
@@ -375,8 +373,6 @@ const TEXTE = {
   jaeger_kein: 'Der Jäger sinkt zu Boden, ohne zu schießen.',
   hauptmann_tot: 'Der Hauptmann ist tot. Mit letzter Kraft bestimmt er seinen Nachfolger.',
   hauptmann_neu: 'Neuer Hauptmann von Sankt Georgen ist:',
-  baer_brummt: 'Da! Der Bär des Bärenführers brummt. Ein Werwolf sitzt ganz in seiner Nähe.',
-  baer_still: 'Der Bär des Bärenführers liegt ruhig da und schweigt.',
   hauptmann_wahl: 'Sankt Georgen braucht einen Hauptmann. Beratet euch, und wählt ihn an eurem Handy. Seine Stimme zählt doppelt.',
   hauptmann_gewaehlt: 'Zum Hauptmann gewählt ist:',
   diskussion: 'Wer von euch ist eine Bestie? Beratet euch! Die Zeit läuft!',
@@ -422,7 +418,7 @@ function aktiv(G, r) { const p = mitRolle(G, r); return p && p.alive && !p.lostP
 
 /* Vorschlag je nach Spielerzahl. Wolf-Sonderrollen ersetzen normale Werwölfe. */
 const VORSCHLAG = [['seherin', 4], ['hexe', 6], ['jaeger', 7], ['amor', 8], ['beschuetzer', 9], ['maedchen', 10], ['aeltester', 11],
-  ['urwolf', 12], ['fuchs', 12], ['ritter', 13], ['baerenfuehrer', 14], ['dorfdepp', 15], ['boeser', 16], ['wolfshund', 17], ['weisser', 19]];
+  ['urwolf', 12], ['fuchs', 12], ['ritter', 13], ['dorfdepp', 15], ['boeser', 16], ['wolfshund', 17], ['weisser', 19]];
 function woelfeFuer(n) { return n <= 6 ? 1 : n <= 10 ? 2 : n <= 14 ? 3 : n <= 18 ? 4 : 5; }
 function rollenVorschlag(n) {
   const mix = {}; let w = woelfeFuer(n), sonder = 0;
@@ -451,7 +447,7 @@ function mixAuffuellen(G) {
   const ohne = mixSumme(G.mix) - (G.mix.dorfbewohner || 0);
   G.mix.dorfbewohner = Math.max(0, n - ohne);
 }
-function mitSitzen(mix) { return !!(mix.fuchs || mix.baerenfuehrer || mix.ritter); }
+function mitSitzen(mix) { return !!(mix.fuchs || mix.ritter); }
 
 function rollenVerteilen(G) {
   const liste = [];
@@ -880,12 +876,6 @@ function nachtAufloesen(G) {
   for (const t of tote) for (const d of toeten(G, t.id, t.wie)) alle.push(d);
   return alle;
 }
-function baerBrummt(G) {
-  const b = mitRolle(G, 'baerenfuehrer');
-  if (!b || !b.alive || b.lostPower) return false;
-  if (istWolf(b)) return true;
-  return nachbarn(G, b.id).some(i => istWolf(P(G, i)));
-}
 
 /* ---------- Morgen ---------- */
 async function phaseMorgen(G, io) {
@@ -900,10 +890,7 @@ async function phaseMorgen(G, io) {
       await io.halt(5000);
     },
     async () => { await jaegerUndHauptmann(G, io); },
-    async () => {
-      G.show.tote = []; io.update();
-      if (G.mix.baerenfuehrer) { const b = baerBrummt(G); G.show.baer = b ? 'brummt' : 'still'; io.update(); await io.say(b ? 'baer_brummt' : 'baer_still'); if (b) notiz(G, 'Der Bär brummt.'); }
-    }
+    async () => { G.show.tote = []; io.update(); }
   ]);
   const s = siegPruefen(G);
   if (s) beenden(G, s); else wechsel(G, 'tag');
@@ -952,7 +939,7 @@ async function kummerAnsagen(G, io, tote) {
 async function phaseTag(G, io) {
   await schritte(G, io, [
     async () => { if (G.opts.hauptmann && !G.hauptmannGewaehlt) await hauptmannWahl(G, io); },
-    async () => { G.show.titel = 'Tag ' + G.tag; G.show.baer = null; io.update(); await io.say('diskussion'); await io.diskussion(G.opts.diskMin * 60); },
+    async () => { G.show.titel = 'Tag ' + G.tag; io.update(); await io.say('diskussion'); await io.diskussion(G.opts.diskMin * 60); },
     async () => { await io.say('abstimmung'); await abstimmung(G, io); },
     async () => { await hinrichtung(G, io); },
     async () => { await jaegerUndHauptmann(G, io); G.show.tote = []; io.update(); }
@@ -1098,7 +1085,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '7';
+const APP_V = '8';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1374,7 +1361,7 @@ function allesNeu() { CACHE.app = ''; CACHE.ov = ''; CACHE_T = {}; render(); }
 function dekodieren(ctx, ab) { return new Promise((ok, no) => { const p = ctx.decodeAudioData(ab, ok, no); if (p && p.then) p.then(ok, no); }); }
 function abZuB64(ab) { const u = new Uint8Array(ab); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
 function b64ZuAb(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
-const FX_VOR = { ein_opfer: 'gong', mehr_opfer: 'gong', kummer: 'gong', jaeger_schuss: 'schuss', baer_brummt: 'baer', hinrichtung: 'trommel', nacht_erste: 'heulen' };
+const FX_VOR = { ein_opfer: 'gong', mehr_opfer: 'gong', kummer: 'gong', jaeger_schuss: 'schuss', hinrichtung: 'trommel', nacht_erste: 'heulen' };
 const TON = {
   ctx: null, bufs: {}, namen: {}, roh: {}, art: null, akt: null, stimme: null, quelle: null, stopN: 0,
   async init() {
@@ -1591,13 +1578,6 @@ const TON = {
     else if (art === 'herz') { for (let i = 0; i < 4; i++) { ton(58, 'sine', 0.75, i * 0.85, 0.18, 40); ton(52, 'sine', 0.5, i * 0.85 + 0.27, 0.2, 36); } }
     else if (art === 'tick') ton(1100, 'square', 0.08, 0, 0.04);
     else if (art === 'heulen') this.heulen();
-    else if (art === 'baer') {
-      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(78, t); o.frequency.linearRampToValueAtTime(58, t + 1.9);
-      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 480; lp.Q.value = 4;
-      const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 0.3); g.gain.linearRampToValueAtTime(0.45, t + 1.4); g.gain.linearRampToValueAtTime(0, t + 2.1);
-      const am = c.createOscillator(); am.frequency.value = 23; const ag = c.createGain(); ag.gain.value = 0.3; am.connect(ag); ag.connect(g.gain);
-      o.connect(lp); lp.connect(g); g.connect(out); o.start(t); am.start(t); o.stop(t + 2.2); am.stop(t + 2.2);
-    }
   },
   ticken(sek) { for (let i = 0; i < sek; i++) setTimeout(() => { if (DISK) this.effekt('tick'); }, i * 1000); }
 };
@@ -2056,7 +2036,7 @@ function hSitze() {
   const frei = G.players.filter(p => !gesetzt.includes(p.id));
   return '<div class="scr">' + himmel('nacht') +
     '<div class="kopf"><button class="btn rund leise" data-h="zuRollen" aria-label="Zurück">‹</button><h2>Sitzordnung</h2></div>' +
-    '<p class="mut">Fuchs, Bärenführer und Ritter brauchen die Sitzordnung. Tippt die Spieler der Reihe nach an, so wie ihr im Uhrzeigersinn um den Tisch sitzt. Wo ihr anfangt, ist egal.</p>' +
+    '<p class="mut">Fuchs und Ritter brauchen die Sitzordnung. Tippt die Spieler der Reihe nach an, so wie ihr im Uhrzeigersinn um den Tisch sitzt. Wo ihr anfangt, ist egal.</p>' +
     '<div class="zeile" style="flex:1;justify-content:center;gap:24px">' + ringHtml(gesetzt.map(id => P(G, id)), n, '<div class="grossinfo" style="font-size:30px">' + gesetzt.length + ' / ' + n + '</div>') +
     '<div class="sitzgrid" style="max-width:440px">' + (frei.map(p => '<button class="btn" data-h="sitz" data-v="' + p.id + '">' + esc(p.name) + '</button>').join('') || '<p class="mut">Alle sitzen. Los geht’s!</p>') + '</div></div>' +
     '<div class="fuss"><button class="btn leise" data-h="sitzReset">Zurücksetzen</button><button class="btn rot" data-h="sitzFertig"' + (gesetzt.length < n ? ' disabled' : '') + '>Spiel starten ›</button></div></div>';
@@ -2079,7 +2059,7 @@ function hSpiel() {
   else if (s.timer) mitte = ringHtml(reihe, reihe.length, '<div class="uhr" data-uhr>&nbsp;</div>', true) +
     '<div class="zeile"><button class="btn leise" data-h="plus1">+1 Minute</button><button class="btn leise" data-h="pause">' + (PAUSE ? '▶ Weiter' : '⏸ Pause') + '</button><button class="btn rot" data-h="abstimmen">Jetzt abstimmen</button></div>';
   else if (nacht) mitte = '<div class="mondbox" style="width:min(38vw,38vh,320px)">' + MOND + '</div>' + (ph === 'start' ? '<div class="mixchips">' + mixChips(G.mix) + '</div>' : '');
-  else mitte = ringHtml(reihe, reihe.length, s.baer === 'brummt' ? '<div style="font-size:54px">🐻</div><div class="grossinfo" style="font-size:24px">Der Bär brummt!</div>' : '<div class="mixchips">' + mixChips(G.mix) + '</div>', true) +
+  else mitte = ringHtml(reihe, reihe.length, '<div class="mixchips">' + mixChips(G.mix) + '</div>', true) +
     (r && !nacht ? '<div class="mut">Warte auf eine Entscheidung am Handy …</div>' : '');
   // Die Bereiche werden einzeln aktualisiert, damit Animationen (Untertitel, Todeskarten) nicht bei jeder Änderung neu starten.
   HS.teile = {

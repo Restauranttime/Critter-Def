@@ -69,8 +69,6 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **jaeger_kein**: „Der Jäger sinkt zu Boden, ohne zu schießen.“
 - **hauptmann_tot**: „Der Hauptmann ist tot. Mit letzter Kraft bestimmt er seinen Nachfolger.“
 - **hauptmann_neu** → Name: „Neuer Hauptmann von Sankt Georgen ist:“
-- **baer_brummt**: „Da! Der Bär des Bärenführers brummt. Ein Werwolf sitzt ganz in seiner Nähe.“
-- **baer_still**: „Der Bär des Bärenführers liegt ruhig da und schweigt.“
 
 ## Tag
 
@@ -96,4 +94,4 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ---
 
-Zusammen sind das **58 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.
+Zusammen sind das **56 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.
