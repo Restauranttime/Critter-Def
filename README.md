@@ -38,6 +38,8 @@ Werwolf nutzt dasselbe Firebase-Projekt (`quizabend-28d2d`) mit derselben anonym
 
 Werwolf speichert alles unter `werwolf/<Code>`. Die Namensaufnahmen liegen unter `werwolf/<Code>/stimme` und sind nur für das iPad lesbar. Beim Beenden räumt das iPad den Raum auf.
 
+**Bilder:** `node tools/werwolf-bilder.mjs` zeichnet alle Rollenkarten, die Rückseite und die drei Hintergründe als Scherenschnitt (SVG) und speichert sie als JPG in `werwolf/bilder/` samt `liste.json`.
+
 **Neue Sprachaufnahmen:** `python3 tools/werwolf-ton.py DATEIEN` schneidet Stille ab, speichert sie als `werwolf/ton/<kennung>.mp3` und schreibt die Liste neu. Die Lautstärke bleibt wie aufgenommen (geflüsterte Stellen bleiben leise), mit `--angleichen` wird alles gleich laut.
 
 **Neue Bilder oder Aufnahmen von Hand:** Die Dateien kommen nach `werwolf/ton/<kennung>.mp3` bzw. `werwolf/bilder/<name>.jpg`, und ihr Name (ohne Endung) wird in `werwolf/ton/liste.json` bzw. `werwolf/bilder/liste.json` eingetragen. Nur was in der Liste steht, lädt die App.
