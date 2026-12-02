@@ -107,6 +107,7 @@ label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 12px 0
 .rb.leer.t-weiss { background: radial-gradient(circle at 50% 35%, #3b4254, #0c0e14 75%); }
 .rb.leer span { font-size: 2.2em; filter: drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
 .rb.mini { width: 44px; height: 44px; border-radius: 10px; font-size: 13px; }
+.rb.mini:not(.leer) { background-position: center 24%; }
 .rb.mittel { width: 74px; height: 100px; font-size: 18px; }
 .rb.karte23 { width: 100%; aspect-ratio: 2/3; font-size: 40px; border-radius: 18px; }
 
@@ -1085,7 +1086,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '8';
+const APP_V = '9';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1291,7 +1292,8 @@ const WOLF_PFAD = 'M6 95C8 90 14 86 22 86 27 86 30 88 31 86 32 80 33 73 36 66 37
 const TITELBILD = '<svg class="mond" viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="tg" cx="42%" cy="38%" r="62%"><stop offset="0" stop-color="#fffbe9"/>' +
   '<stop offset=".65" stop-color="#e9dfbf"/><stop offset="1" stop-color="#b3a782"/></radialGradient></defs><circle cx="54" cy="44" r="38" fill="url(#tg)"/>' +
   '<g fill="#9d9174" opacity=".3"><circle cx="44" cy="34" r="5"/><circle cx="66" cy="28" r="3"/><circle cx="64" cy="54" r="7"/></g>' +
-  '<path d="M0 100V93C14 89 26 92 40 95 60 99 80 92 100 90V100Z" fill="#05060b"/><path d="' + WOLF_PFAD + '" fill="#05060b"/></svg>';
+  '<linearGradient id="tgh" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#05060b"/><stop offset="1" stop-color="#05060b" stop-opacity="0"/></linearGradient>' +
+  '<path d="M0 100V93C14 89 26 92 40 95 60 99 80 92 100 90V100Z" fill="url(#tgh)"/><path d="' + WOLF_PFAD + '" fill="#05060b"/></svg>';
 function mixChips(mix) {
   return ROLLEN_REIHE.filter(r => mix && mix[r]).map(r => '<span class="chip ' + ROLLEN[r].team + '">' + ROLLEN[r].sym + ' ' + (mix[r] > 1 ? mix[r] + '× ' : '') + esc(rollenKurz(r)) + '</span>').join('');
 }

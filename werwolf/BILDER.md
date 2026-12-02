@@ -1,5 +1,9 @@
 # Werwolf: Bilder
 
+**Stand:** Alle Bilder sind gezeichnet und im Spiel: Scherenschnitt-Silhouetten vor dem Vollmond, erzeugt mit `node tools/werwolf-bilder.mjs` (schreibt `werwolf/bilder/*.jpg` und `liste.json`). Einzelne Bilder lassen sich neu zeichnen mit `node tools/werwolf-bilder.mjs werwolf/bilder hexe seherin`.
+
+Wer ein Bild lieber durch ein KI-Bild ersetzen will: das Bild unter demselben Namen nach `werwolf/bilder/` legen (jpg, Hochformat 2:3) und dieses eine Bild danach nicht mehr mit dem Werkzeug neu zeichnen, sonst wird es überschrieben. Die Prompts unten passen weiterhin.
+
 Alle Bilder sollen gleich aussehen: **düster, gruselig, gemalt, Mondlicht und Nebel**. Benutze deshalb bei jedem Bild denselben Stil-Text und hänge nur das Motiv an. Die Prompts sind auf Englisch, damit kommen die meisten KI-Bild-Apps am besten zurecht. Du kannst sie direkt einfügen.
 
 ## So geht's
