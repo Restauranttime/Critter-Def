@@ -44,7 +44,7 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **beschuetzer_auf**: „Der Beschützer erwacht. Über wen hält er in dieser Nacht seine schützende Hand?“
 - **beschuetzer_zu**: „Der Beschützer schließt die Augen.“
 - **woelfe_auf_erste**: „Die Werwölfe erwachen. Sie erkennen einander und wählen ihr erstes Opfer.“
-- **woelfe_auf**: „Die Werwölfe erwachen. Der Hunger treibt sie. Wen holen sie sich heute Nacht?“
+- **woelfe_auf**: „Die Werwölfe erwachen! Der Hunger treibt sie! Wen holen sie sich heute Nacht?“
 - **woelfe_zu**: „Die Werwölfe schließen die Augen.“
 - **urwolf_auf**: „Der Urwolf erwacht. Will er das Opfer verschonen, und es zu einem der Seinen machen?“
 - **urwolf_zu**: „Der Urwolf schließt die Augen.“
@@ -75,7 +75,7 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 - **hauptmann_wahl**: „Sankt Georgen braucht einen Hauptmann. Beratet euch, und wählt ihn an eurem Handy. Seine Stimme zählt doppelt.“
 - **hauptmann_gewaehlt** → Name: „Zum Hauptmann gewählt ist:“
-- **diskussion**: „Wer von euch ist eine Bestie? Beratet euch. Die Zeit läuft.“
+- **diskussion**: „Wer von euch ist eine Bestie? Beratet euch! Die Zeit läuft!“
 - **zeit_fast_um**: „Nur noch wenige Augenblicke.“
 - **abstimmung**: „Die Zeit ist um. Stimmt ab. Wer soll sterben?“
 - **stichwahl**: „Gleichstand. Es kommt zur Stichwahl.“
@@ -87,7 +87,7 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ## Spielende
 
-- **sieg_dorf**: „Der letzte Werwolf ist tot. Sankt Georgen ist gerettet. Das Dorf hat gewonnen!“
+- **sieg_dorf**: „Der letzte Werwolf ist tot! Sankt Georgen ist gerettet! Das Dorf hat gewonnen!“
 - **sieg_woelfe**: „Die Werwölfe haben Sankt Georgen überrannt. Die Wölfe haben gewonnen.“
 - **sieg_weiss**: „Am Ende steht nur noch einer: der weiße Werwolf. Er gewinnt allein.“
 - **sieg_paar**: „Nur die Verliebten sind noch am Leben. Ihre Liebe war stärker als alles. Das Liebespaar gewinnt.“

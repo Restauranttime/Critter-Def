@@ -1,18 +1,31 @@
 {
- "v": "11c9e674",
+ "v": "4eae4b82",
  "dateien": [
+  "abend",
+  "abstimmung",
   "anfaenger",
+  "diskussion",
   "ein_opfer",
   "hexe_auf",
   "hexe_zu",
+  "hinrichtung",
+  "keine_einigung",
   "keine_opfer",
+  "mehr_opfer",
   "morgen",
+  "nacht",
   "nacht_erste",
   "rolle_ansehen",
   "seherin_auf",
   "seherin_zu",
+  "sieg_dorf",
+  "sieg_woelfe",
   "start",
+  "stichwahl",
+  "und",
+  "woelfe_auf",
   "woelfe_auf_erste",
-  "woelfe_zu"
+  "woelfe_zu",
+  "zeit_fast_um"
  ]
 }
