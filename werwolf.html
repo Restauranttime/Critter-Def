@@ -1089,7 +1089,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '4';
+const APP_V = '5';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1269,6 +1269,14 @@ function bilderLaden() {
     .then(d => { const l = Array.isArray(d) ? d : (d && d.dateien) || []; BILD_V = (d && d.v) || ''; if (l.length) { l.forEach(n => BILD.add(n)); allesNeu(); } }).catch(() => {});
 }
 let BILD_V = '';
+/* Wie viele Erzähler-Aufnahmen es gibt (für die Anzeige auf der Startseite) */
+let ANSAGEN_N = null;
+function ansagenZaehlen() {
+  fetch('werwolf/ton/liste.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+    const l = Array.isArray(d) ? d : (d && d.dateien) || [];
+    ANSAGEN_N = new Set(l.map(n => n.replace(/_\d+$/, '')).filter(n => TEXTE[n])).size; allesNeu();
+  }).catch(() => {});
+}
 const bildUrl = n => 'werwolf/bilder/' + n + '.jpg' + (BILD_V ? '?v=' + BILD_V : '');
 function rollenBild(r, cls) {
   const R = ROLLEN[r] || {};
@@ -1937,7 +1945,7 @@ function hStart() {
     '<button class="btn rot gross" data-h="neu"' + (HS.laden ? ' disabled' : '') + '>' + (HS.laden ? 'Verbinde …' : 'Neues Spiel erzählen<small>Dieses Gerät liegt als Erzähler in der Mitte</small>') + '</button>' +
     '<button class="btn gross" data-h="mitspielen">Mitspielen<small>Am eigenen Handy mit Code</small></button>' +
     '<div class="zeile"><button class="btn leise" data-h="regeln">Rollen & Regeln</button><button class="btn leise" data-h="stat">Statistik</button></div>' +
-    '</div></div><div class="version">Version ' + APP_V + (LOCAL ? ' · Testmodus' : '') + '</div></div>';
+    '</div></div><div class="version">Version ' + APP_V + (ANSAGEN_N != null ? ' · ' + ANSAGEN_N + ' von ' + Object.keys(TEXTE).length + ' Ansagen' : '') + (LOCAL ? ' · Testmodus' : '') + '</div></div>';
 }
 function joinUrl() { return location.origin + location.pathname + '?raum=' + H.code + (LOCAL ? '&lokal=1' : '') + (SCHNELL ? '&schnell=1' : ''); }
 function hLobby() {
@@ -2553,7 +2561,7 @@ function uhren() {
   });
 }
 function boot() {
-  bilderLaden();
+  bilderLaden(); ansagenZaehlen();
   const raum = (Q.get('raum') || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
   if (raum) {
     handyStart(raum);
