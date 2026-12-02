@@ -1089,7 +1089,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '2';
+const APP_V = '3';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
