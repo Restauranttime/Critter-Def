@@ -1266,9 +1266,10 @@ document.addEventListener('visibilitychange', () => {
 const BILD = new Set();
 function bilderLaden() {
   fetch('werwolf/bilder/liste.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
-    .then(l => { if (Array.isArray(l) && l.length) { l.forEach(n => BILD.add(n)); allesNeu(); } }).catch(() => {});
+    .then(d => { const l = Array.isArray(d) ? d : (d && d.dateien) || []; BILD_V = (d && d.v) || ''; if (l.length) { l.forEach(n => BILD.add(n)); allesNeu(); } }).catch(() => {});
 }
-const bildUrl = n => 'werwolf/bilder/' + n + '.jpg';
+let BILD_V = '';
+const bildUrl = n => 'werwolf/bilder/' + n + '.jpg' + (BILD_V ? '?v=' + BILD_V : '');
 function rollenBild(r, cls) {
   const R = ROLLEN[r] || {};
   if (BILD.has(r)) return '<div class="rb ' + (cls || '') + '" style="background-image:url(' + bildUrl(r) + ')"></div>';
@@ -1388,11 +1389,14 @@ const TON = {
   },
   rauschen(sek) { const c = this.ctx, n = Math.floor(c.sampleRate * sek), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; },
   async ladeAnsagen() {
-    let liste = [];
-    try { const r = await fetch('werwolf/ton/liste.json', { cache: 'no-cache' }); if (r.ok) liste = await r.json(); } catch (_) {}
+    let liste = [], v = '';
+    try {
+      const r = await fetch('werwolf/ton/liste.json', { cache: 'no-cache' });
+      if (r.ok) { const d = await r.json(); liste = Array.isArray(d) ? d : (d.dateien || []); v = Array.isArray(d) ? '' : (d.v || ''); }
+    } catch (_) {}
     for (const n of liste) {
       try {
-        const r = await fetch('werwolf/ton/' + n + '.mp3'); if (!r.ok) continue;
+        const r = await fetch('werwolf/ton/' + n + '.mp3' + (v ? '?v=' + v : '')); if (!r.ok) continue;
         const buf = await dekodieren(this.ctx, await r.arrayBuffer());
         const k = n.replace(/_\d+$/, '');
         (this.bufs[k] = this.bufs[k] || []).push(buf);
@@ -1404,7 +1408,8 @@ const TON = {
     if (!this.ctx) return;
     try {
       const s = JSON.parse(roh), buf = await dekodieren(this.ctx, b64ZuAb(s.d));
-      this.namen[uid] = { buf, a: s.a || 0, b: s.b || buf.duration, gain: Math.min(4, 0.85 / (s.p || 1)) };
+      // Spitze etwa -4 dB, so laut wie die Erzähler-Aufnahmen
+      this.namen[uid] = { buf, a: s.a || 0, b: s.b || buf.duration, gain: Math.min(4, 0.62 / (s.p || 1)) };
     } catch (e) { console.warn('Namensaufnahme nicht lesbar', e); }
   },
   stimmeWaehlen() {
