@@ -33,7 +33,8 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **nacht**: „Die Nacht senkt sich über Sankt Georgen. Schließt alle die Augen.“
 - **amor_auf**: „Amor erwacht. Er wählt zwei Menschen, die sich unsterblich ineinander verlieben werden.“
 - **amor_zu**: „Amor schließt die Augen.“
-- **verliebte_auf**: „Die Verliebten erwachen. Seht auf euer Handy, und dann einander in die Augen. Von nun an ist euer Schicksal verbunden. Stirbt einer, stirbt auch der andere.“
+- **verliebte_auf**: „Amor hat seine Pfeile verschossen. Nehmt jetzt alle euer Handy und schaut darauf, nur auf euer eigenes. Wer getroffen wurde, erfährt es jetzt.“
+- **verliebte_sehen**: „Legt die Handys weg und schließt die Augen. Die Verliebten öffnen jetzt die Augen und sehen sich an. Von nun an ist ihr Schicksal verbunden: Stirbt einer, stirbt auch der andere.“
 - **verliebte_zu**: „Die Verliebten schließen die Augen.“
 - **wolfshund_auf**: „Der Wolfshund erwacht. Bleibt er dem Dorf treu, oder folgt er dem Ruf der Wölfe?“
 - **wolfshund_zu**: „Der Wolfshund schließt die Augen.“
@@ -95,4 +96,4 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ---
 
-Zusammen sind das **57 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.
+Zusammen sind das **58 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.

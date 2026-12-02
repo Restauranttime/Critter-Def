@@ -246,7 +246,7 @@ label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 12px 0
 .pegel { flex: 1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; min-width: 120px; }
 .pegel i { display: block; height: 100%; background: #e44; transition: width .1s linear; }
 .newsbox { border-color: var(--gold) !important; }
-.herz { font-size: 64px; text-align: center; animation: puls 1.4s infinite; }
+.herz { font-size: 64px; text-align: center; color: #e0384f; text-shadow: 0 0 30px rgba(224,56,79,.5); animation: puls 1.4s infinite; }
 .regeln h3 { margin-top: 16px; color: var(--gold); font-size: 20px; }
 .regeln .rrow { margin-top: 8px; align-items: flex-start; }
 .regeln .rrow .info span { -webkit-line-clamp: unset; display: block; }
@@ -342,7 +342,8 @@ const TEXTE = {
   nacht: 'Die Nacht senkt sich über Sankt Georgen. Schließt alle die Augen.',
   amor_auf: 'Amor erwacht. Er wählt zwei Menschen, die sich unsterblich ineinander verlieben werden.',
   amor_zu: 'Amor schließt die Augen.',
-  verliebte_auf: 'Die Verliebten erwachen. Seht auf euer Handy, und dann einander in die Augen. Von nun an ist euer Schicksal verbunden. Stirbt einer, stirbt auch der andere.',
+  verliebte_auf: 'Amor hat seine Pfeile verschossen. Nehmt jetzt alle euer Handy und schaut darauf, nur auf euer eigenes. Wer getroffen wurde, erfährt es jetzt.',
+  verliebte_sehen: 'Legt die Handys weg und schließt die Augen. Die Verliebten öffnen jetzt die Augen und sehen sich an. Von nun an ist ihr Schicksal verbunden: Stirbt einer, stirbt auch der andere.',
   verliebte_zu: 'Die Verliebten schließen die Augen.',
   wolfshund_auf: 'Der Wolfshund erwacht. Bleibt er dem Dorf treu, oder folgt er dem Ruf der Wölfe?',
   wolfshund_zu: 'Der Wolfshund schließt die Augen.',
@@ -721,16 +722,24 @@ const NACHT = {
   },
   async verliebte(G, io) {
     if (!G.paar) return false;
-    const ids = G.paar.filter(i => P(G, i).alive);
-    if (!ids.length) return false;
-    const texte = {};
-    for (const i of ids) {
-      const p = P(G, i), l = P(G, p.lover); p.liebeBekannt = true;
-      texte[i] = 'Du bist unsterblich verliebt in ' + l.name + '. Stirbt einer von euch, stirbt der andere vor Kummer.' +
-        (l.faction !== p.faction ? ' ' + l.name + ' gehört zur anderen Seite. Ihr spielt jetzt zu zweit gegen alle und gewinnt, wenn nur noch ihr beide lebt.' : '');
+    // Handys können auf dem iPhone nicht vibrieren. Darum schauen ALLE gleichzeitig aufs Handy:
+    // Die Verliebten sehen ihren Partner, alle anderen „nicht getroffen“. So verrät niemand etwas.
+    const alle = lebendeIds(G);
+    if (!alle.length) return false;
+    const texte = {}, herzFuer = [];
+    for (const i of alle) {
+      const p = P(G, i);
+      if (p.lover) {
+        const l = P(G, p.lover); p.liebeBekannt = true; herzFuer.push(i);
+        texte[i] = 'Amors Pfeil hat dich getroffen! Du bist unsterblich verliebt in ' + l.name + '. Stirbt einer von euch, stirbt der andere vor Kummer.' +
+          (l.faction !== p.faction ? ' ' + l.name + ' gehört zur anderen Seite. Ihr spielt jetzt zu zweit gegen alle und gewinnt, wenn nur noch ihr beide lebt.' : '') +
+          ' Gleich öffnet ihr die Augen und seht euch an.';
+      } else texte[i] = 'Amors Pfeil hat dich nicht getroffen. Leg das Handy weg und schließ die Augen.';
     }
     io.update();
-    await frage(G, io, { type: 'ok', ids, titel: 'Verliebt', text: '', texte, knopf: 'Augen schließen', herz: true, zeit: 40 });
+    await frage(G, io, { type: 'ok', ids: alle, titel: 'Amors Pfeil', text: '', texte, knopf: 'Handy weglegen', herzFuer, zeit: 40 });
+    await io.say('verliebte_sehen');
+    await io.wait(6000);
     return true;
   },
   async wolfshund(G, io) {
@@ -1039,7 +1048,7 @@ function pubSicht(G) {
 }
 function reqSicht(G, r, id) {
   const v = { rid: r.rid, type: r.type, titel: r.titel, text: (r.texte && r.texte[id]) || r.text, anzahl: r.anzahl || 1, ohne: r.ohne || null,
-    knopf: r.knopf || null, rolle: r.rolle || null, ja: r.ja, nein: r.nein, herz: !!r.herz, zeigeRolle: !!r.zeigeRolle, bis: r.bis || 0,
+    knopf: r.knopf || null, rolle: r.rolle || null, ja: r.ja, nein: r.nein, herz: r.herzFuer ? r.herzFuer.includes(id) : !!r.herz, zeigeRolle: !!r.zeigeRolle, bis: r.bis || 0,
     mein: r.ans[id] === undefined ? null : r.ans[id], selbst: !!r.selbst };
   const ziel = i => ({ id: i, name: nm(G, i) });
   if (r.ziele) v.ziele = r.ziele.filter(i => r.selbst || r.type !== 'stimme' || i !== id).map(ziel);
@@ -1089,7 +1098,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '5';
+const APP_V = '6';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
