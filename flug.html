@@ -169,7 +169,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
    RÜCKENWIND – ein Flugspiel über den Kranich-Inseln
    1. GRUNDLAGEN: Mathe, Zufall, Rauschen
    ===================================================================== */
-const BUILD='2026-12-06-1';
+const BUILD='2026-12-06-2';
 const KEY='rueckenwind-v1';
 const DEG=Math.PI/180;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -2872,7 +2872,7 @@ function applyInput(dt){
 /* ---------- Ton ---------- */
 const AU={ctx:null,on:false};
 function audioInit(){
-  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return}
+  if(AU.ctx){if(AU.ctx.state!=='running'&&AU.ctx.state!=='closed')AU.ctx.resume().catch(()=>{});return}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   let c;try{c=new AC()}catch(_){return}
   AU.ctx=c;AU.master=c.createGain();AU.master.gain.value=0;AU.master.connect(c.destination);
@@ -3657,6 +3657,8 @@ document.addEventListener('visibilitychange',()=>{
   else checkUpdate();
 });
 addEventListener('pagehide',()=>saveNow());
+// iOS gibt den Ton erst nach einer echten Berührung frei
+document.addEventListener('touchend',()=>audioInit(),{passive:true});document.addEventListener('click',()=>audioInit());
 
 /* ---------- Hauptschleife ---------- */
 const STEP=1/120;
