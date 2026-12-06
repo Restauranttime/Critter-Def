@@ -169,7 +169,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;borde
    RÜCKENWIND – ein Flugspiel über den Kranich-Inseln
    1. GRUNDLAGEN: Mathe, Zufall, Rauschen
    ===================================================================== */
-const BUILD='2026-12-06-2';
+const BUILD='2026-12-06-3';
 const KEY='rueckenwind-v1';
 const DEG=Math.PI/180;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -399,6 +399,16 @@ function groundN(x,z){
 }
 /* Oberfläche für Flugzeuge: Wasser ist bei 0 */
 function surfH(x,z){return Math.max(groundH(x,z),SEA)}
+/* Höhe für Flugzeugschatten: knapp über Gras, Wasser oder Pistenbelag */
+function shadowH(x,z){
+  let h=surfH(x,z);
+  for(const a of AIRPORTS){
+    if(a.surf==='wasser')continue;
+    const rx=x-a.x,rz=z-a.z,al=rx*a.dx+rz*a.dz,ac=rx*a.px+rz*a.pz;
+    if(Math.abs(al)<=a.len/2+90&&Math.abs(ac)<=a.wid/2+90){h=Math.max(h,a.e+.11);break}
+  }
+  return h+.05;
+}
 
 function islandAt(x,z){
   let best=null,bh=-1e9;
@@ -619,6 +629,7 @@ for(let j=0;j<NCH;j++)for(let i=0;i<NCH;i++)CHUNKS.push({i,j,cx:-WH+(i+.5)*CHS,c
 function chunkAt(x,z){const i=clamp(Math.floor((x+WH)/CHS),0,NCH-1),j=clamp(Math.floor((z+WH)/CHS),0,NCH-1);return CHUNKS[j*NCH+i]}
 function chunkGrow(ch,y0,y1){if(y0<ch.ymin)ch.ymin=y0;if(y1>ch.ymax)ch.ymax=y1}
 
+const SEABED=C(0x6fbfb2);
 function terrainColor(x,z,h,ny,isl){
   const id=isl>=0?ISL[isl].id:'';
   const n=vnoise(x*.013,z*.013),j=.94+hash2(x*7|0,z*13|0)*.12;
@@ -672,7 +683,8 @@ function buildTerrain(){
         if(P[0][1]<-2.5&&P[1][1]<-2.5&&P[2][1]<-2.5)continue;
         const nrm=vnorm(vcross(vsub(P[1],P[0]),vsub(P[2],P[0])));
         const cx=(P[0][0]+P[1][0]+P[2][0])/3,cz=(P[0][2]+P[1][2]+P[2][2])/3,ch2=(P[0][1]+P[1][1]+P[2][1])/3;
-        mb.tri(P[0],P[1],P[2],terrainColor(cx,cz,ch2,nrm[1],isl));
+        const sub=P[0][1]<0&&P[1][1]<0&&P[2][1]<0;   // ganz unter Wasser: falls es je durchscheint, fällt es nicht auf
+        mb.tri(P[0],P[1],P[2],sub?shade(SEABED,.96+hash2(cx|0,cz|0)*.08):terrainColor(cx,cz,ch2,nrm[1],isl));
       }
       chunkGrow(ch,Math.min(h00,h10,h01,h11),Math.max(h00,h10,h01,h11));
     }
@@ -783,8 +795,8 @@ function placeTowns(){
       // Pflaster und Straßen (v < 0 = Hafenseite)
       const a=T.ang*DEG,ux=Math.sin(a),uz=-Math.cos(a),vx=-uz,vz=ux;
       const P=(u,v,y)=>[T.x+ux*u+vx*v,y,T.z+uz*u+vz*v];
-      const mb=W.glob;
-      mb.quad(P(-340,-300,5.04),P(340,-300,5.04),P(340,262,5.04),P(-340,262,5.04),PAL.pave);
+      W.deco.quad(P(-340,-300,5.04),P(340,-300,5.04),P(340,262,5.04),P(-340,262,5.04),PAL.pave);
+      const mb=W.mark;
       for(let u=-320;u<=320;u+=64)mb.quad(P(u-5,-300,5.1),P(u+5,-300,5.1),P(u+5,262,5.1),P(u-5,262,5.1),PAL.street);
       for(let v=-280;v<=262;v+=58)mb.quad(P(-340,v-5,5.1),P(340,v-5,5.1),P(340,v+5,5.1),P(-340,v+5,5.1),PAL.street);
       // Häuserblöcke
@@ -1143,37 +1155,37 @@ function hangar(mb,x,z,w,d,h,col){
   mb.quad([x-w/2+2,0,z-d/2-.05],[x+w/2-2,0,z-d/2-.05],[x+w/2-2,h-1,z-d/2-.05],[x-w/2+2,h-1,z-d/2-.05],C(0x6d747c));
 }
 function buildAirport(a){
-  const mb=W.glob,yaw=-a.hdg*DEG,y=a.e+.07,L=a.len/2,Wd=a.wid/2,sd=a.side;
+  const mb=W.glob,md=W.deco,mk=W.mark,yaw=-a.hdg*DEG,y=a.e+.07,L=a.len/2,Wd=a.wid/2,sd=a.side;
   const L2W=(lx,lz)=>[a.x+Math.cos(yaw)*lx+Math.sin(yaw)*lz,a.z-Math.sin(yaw)*lx+Math.cos(yaw)*lz];
   if(a.surf==='wasser'){a.parkAc=a.wid/2+40;return}
-  mb.at(a.x,0,a.z,yaw);
+  mb.at(a.x,0,a.z,yaw);md.at(a.x,0,a.z,yaw);mk.at(a.x,0,a.z,yaw);
   const surf=a.surf==='asphalt'?PAL.asphalt:a.surf==='gras'?C(0x86c05e):PAL.gravel;
-  mb.quad([-Wd,y,-L],[-Wd,y,L],[Wd,y,L],[Wd,y,-L],surf);
+  md.quad([-Wd,y,-L],[-Wd,y,L],[Wd,y,L],[Wd,y,-L],surf);
   const y2=y+.04;
   if(a.surf==='asphalt'){
-    for(let z=-L+70;z<L-70;z+=50)mb.quad([-.5,y2,z],[-.5,y2,z+28],[.5,y2,z+28],[.5,y2,z],PAL.white);
-    for(const s of[-1,1])mb.quad([s*(Wd-1.5)-.4,y2,-L+5],[s*(Wd-1.5)-.4,y2,L-5],[s*(Wd-1.5)+.4,y2,L-5],[s*(Wd-1.5)+.4,y2,-L+5],PAL.white);
+    for(let z=-L+70;z<L-70;z+=50)mk.quad([-.5,y2,z],[-.5,y2,z+28],[.5,y2,z+28],[.5,y2,z],PAL.white);
+    for(const s of[-1,1])mk.quad([s*(Wd-1.5)-.4,y2,-L+5],[s*(Wd-1.5)-.4,y2,L-5],[s*(Wd-1.5)+.4,y2,L-5],[s*(Wd-1.5)+.4,y2,-L+5],PAL.white);
     const nb=a.big?6:4;
     for(const e of[-1,1])for(let k=0;k<nb;k++)for(const s of[-1,1]){
       const x0=s*(3+k*(Wd-5)/nb),z0=e*(L-8);
-      mb.quad([x0-1,y2,z0-e*25],[x0-1,y2,z0],[x0+1,y2,z0],[x0+1,y2,z0-e*25],PAL.white);
+      mk.quad([x0-1,y2,z0-e*25],[x0-1,y2,z0],[x0+1,y2,z0],[x0+1,y2,z0-e*25],PAL.white);
     }
     // Bahnnummern
     const n1=Math.round(a.hdg/10)%36||36,n2=(Math.round(a.hdg/10)+18)%36||36;
     const put=(num,flip)=>{
-      mb.at(a.x,0,a.z,yaw+(flip?Math.PI:0));
+      mk.at(a.x,0,a.z,yaw+(flip?Math.PI:0));
       const s=String(num).padStart(2,'0');
-      digit(mb,+s[0],-8.5,L-42,y2,6.5,13,PAL.white);digit(mb,+s[1],1.5,L-42,y2,6.5,13,PAL.white);
+      digit(mk,+s[0],-8.5,L-42,y2,6.5,13,PAL.white);digit(mk,+s[1],1.5,L-42,y2,6.5,13,PAL.white);
     };
     put(n1,false);put(n2,true);mb.at(a.x,0,a.z,yaw);
   }else{
     for(let z=-L;z<=L;z+=50)for(const s of[-1,1])mb.box(s*(Wd+.6)-.6,y-.1,z-1,s*(Wd+.6)+.6,y+.5,z+1,PAL.white);
-    for(const e of[-1,1])for(let k=-3;k<=3;k++)mb.quad([k*Wd/4-.6,y2,e*(L-3)],[k*Wd/4+.6,y2,e*(L-3)],[k*Wd/4+.6,y2,e*(L-15)],[k*Wd/4-.6,y2,e*(L-15)],PAL.white);
+    for(const e of[-1,1])for(let k=-3;k<=3;k++)mk.quad([k*Wd/4-.6,y2,e*(L-3)],[k*Wd/4+.6,y2,e*(L-3)],[k*Wd/4+.6,y2,e*(L-15)],[k*Wd/4-.6,y2,e*(L-15)],PAL.white);
   }
   // Vorfeld und Gebäude
   const ax=sd*(Wd+42),apc=a.surf==='asphalt'?C(0x6a6d72):PAL.gravel;
-  mb.quad([ax-28,y,-80],[ax-28,y,80],[ax+28,y,80],[ax+28,y,-80],apc);
-  mb.quad([sd*Wd,y,-12],[sd*Wd,y,12],[ax-sd*28,y,12],[ax-sd*28,y,-12],apc);
+  md.quad([ax-28,y,-80],[ax-28,y,80],[ax+28,y,80],[ax+28,y,-80],apc);
+  md.quad([sd*Wd,y,-12],[sd*Wd,y,12],[ax-sd*28,y,12],[ax-sd*28,y,-12],apc);
   a.parkAc=ax;
   const bx=sd*(Wd+92);
   const at=(lx,lz,ry=0)=>{const p=L2W(lx,lz);mb.at(p[0],a.e,p[1],yaw+ry)};
@@ -1187,7 +1199,7 @@ function buildAirport(a){
   if(a.big){mb.box(bx-12,-1,2,bx+12,10,30,C(0xe2e5e8),C(0x9aa3ab));mb.quad([bx-sd*12.05,3,2],[bx-sd*12.05,3,30],[bx-sd*12.05,8,30],[bx-sd*12.05,8,2],C(0x2b4c66,128))}
   else{mb.box(bx-6,-1,8,bx+6,4,18,WHITE,null,true);mb.roof(bx-6,bx+6,4,8,18,3,RED,WHITE)}
   mb.cyl(bx+sd*20,0,-10,3,3,5,8,C(0xdedede),C(0xbdbdbd));
-  mb.T=null;
+  mb.T=null;md.T=null;mk.T=null;
   // Kollisionen der Gebäude
   const H1=L2W(bx,-45);addBox(H1[0],H1[1],14,13,-yaw,a.e-1,a.e+16,'halle');
   if(a.big){const H2=L2W(bx,-80);addBox(H2[0],H2[1],17,15,-yaw,a.e-1,a.e+19,'halle');const H3=L2W(bx,15);addBox(H3[0],H3[1],12,15,-yaw,a.e-1,a.e+10,'halle')}
@@ -1220,7 +1232,7 @@ function moreFeathers(){
 /* ---------- Welt zusammenbauen ---------- */
 const pause0=()=>new Promise(r=>setTimeout(r,0));
 async function buildWorld(prog){
-  W.glob=new MB(16384);
+  W.glob=new MB(16384);W.deco=new MB(2048);W.mark=new MB(4096);
   prog(.04,'Inseln heben sich aus dem Meer …');await pause0();
   buildHeights();
   prog(.3,'Gras wächst …');await pause0();
@@ -1250,7 +1262,7 @@ void main(){vec4 w=uM*vec4(aP,1.);vR=w.xyz-uCam;vC=aC;gl_Position=uVP*w;}`;
 const FS_MAIN=`#version 300 es
 precision highp float;
 in vec3 vR;in vec4 vC;
-uniform vec3 uSun,uSunC,uSkyA,uGndA,uFog,uFogSun;uniform float uFogD,uNight;uniform vec4 uTint;
+uniform vec3 uSun,uSunC,uSkyA,uGndA,uFog,uFogSun;uniform float uFogD,uNight,uA;uniform vec4 uTint;
 out vec4 o;
 void main(){
   vec3 n=normalize(cross(dFdx(vR),dFdy(vR)));
@@ -1262,21 +1274,37 @@ void main(){
   c=mix(c,uTint.rgb,uTint.a);
   float dist=length(vR),fd=dist*uFogD,f=1.-exp(-fd*fd);
   float s=pow(max(dot(vR/dist,uSun),0.),6.);
-  o=vec4(mix(c,mix(uFog,uFogSun,s),f),1.);
+  o=vec4(mix(c,mix(uFog,uFogSun,s),f),uA);
 }`;
 const VS_WATER=`#version 300 es
 layout(location=0) in vec3 aP;
 uniform mat4 uVP;uniform vec3 uCam;
-out vec3 vR;out vec2 vXZ;
-void main(){vec3 w=vec3(aP.x+uCam.x,0.,aP.z+uCam.z);vR=w-uCam;vXZ=w.xz;gl_Position=uVP*vec4(w,1.);}`;
+void main(){gl_Position=uVP*vec4(aP.x+uCam.x,0.,aP.z+uCam.z,1.);}`;
 const FS_WATER=`#version 300 es
 precision highp float;
-in vec3 vR;in vec2 vXZ;
-uniform sampler2D uHM;uniform float uT,uFogD,uNight;uniform vec3 uSun,uSunC,uSkyZ,uFog,uFogSun,uSkyA;
+uniform highp sampler2D uHM;uniform float uT,uFogD,uNight,uCut;uniform vec3 uCam,uSun,uSunC,uSkyZ,uFog,uFogSun,uSkyA;
+uniform mat4 uIVR;uniform vec2 uVS;
 out vec4 o;
+// Geländehöhe genau wie beim Gelände-Netz: Diagonale von (0,0) nach (1,1)
+float terr(vec2 xz){
+  vec2 f=(xz+${WH}.)/${GC}.;
+  if(f.x<0.||f.y<0.||f.x>=${GN}.||f.y>=${GN}.)return -46.;
+  ivec2 c=ivec2(floor(f));vec2 t=f-vec2(c);
+  float h00=texelFetch(uHM,c,0).r,h10=texelFetch(uHM,c+ivec2(1,0),0).r;
+  float h01=texelFetch(uHM,c+ivec2(0,1),0).r,h11=texelFetch(uHM,c+ivec2(1,1),0).r;
+  return t.x>t.y?h00+(h10-h00)*t.x+(h11-h10)*t.y:h00+(h11-h01)*t.x+(h01-h00)*t.y;
+}
 void main(){
-  vec2 uv=(vXZ+${WH}.)/${WH*2}.;
-  float dep=(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)?1.:texture(uHM,uv).r;
+  // Punkt auf der Wasserfläche genau aus dem Sichtstrahl dieses Pixels (die Fläche ist 60 km groß,
+  // über so große Dreiecke rechnen Handy-Grafikchips ungenau)
+  vec4 a=uIVR*vec4(gl_FragCoord.xy/uVS*2.-1.,1.,1.);vec3 dir=a.xyz/a.w;
+  vec3 vR=dir*(-uCam.y/min(dir.y,-1e-6));vec2 vXZ=uCam.xz+vR.xz;
+  float h=terr(vXZ);
+  float fw=max(fwidth(h),1e-4);
+  // weiche Uferkante: über dem Meeresspiegel kein Wasser
+  float cov=clamp(-h/fw+.5,0.,1.);
+  if(cov<uCut)discard;
+  float hm=max(-h,0.),dep=clamp(hm/40.,0.,1.);
   vec3 sh=vec3(.32,.82,.78),mi=vec3(.10,.55,.68),de=vec3(.04,.25,.42);
   vec3 c=dep<.14?mix(sh,mi,dep/.14):mix(mi,de,smoothstep(.14,.8,dep));
   vec2 p=vXZ*.045;float t=uT;
@@ -1292,11 +1320,14 @@ void main(){
   c*=uSkyA*.9+uSunC*(.25+.45*max(uSun.y,0.));
   c=mix(c,sky,fr*.65+.06);
   c+=uSunC*pow(max(dot(r,uSun),0.),260.)*(2.2-uNight*1.4);
-  float foam=smoothstep(.055,.0,dep)*(.55+.45*sin(dep*160.-t*2.2+vXZ.x*.03+vXZ.y*.02));
+  // Schaumsaum: mindestens gut ein Pixel breit, Wellenstreifen nur, wenn sie groß genug sind
+  float band=1.-smoothstep(0.,2.2+fw*1.5,hm);
+  float wv=clamp(1.5-fw*4.,0.,1.);
+  float foam=band*(.55+.45*wv*sin(hm*4.-t*2.2+vXZ.x*.03+vXZ.y*.02));
   c=mix(c,vec3(.94,.97,.98)*(uSkyA+uSunC*.6),clamp(foam,0.,.8));
   float fd=dist*uFogD,f=1.-exp(-fd*fd);
   float s=pow(max(dot(vR/dist,uSun),0.),6.);
-  o=vec4(mix(c,mix(uFog,uFogSun,s),f),1.);
+  o=vec4(mix(c,mix(uFog,uFogSun,s),f),cov);
 }`;
 const VS_SKY=`#version 300 es
 out vec2 vN;
@@ -1333,7 +1364,7 @@ in vec4 vC;in vec2 vQ;in float vD;uniform vec3 uFog;uniform float uFogD,uLight;
 out vec4 o;
 void main(){
   float r=uLight>1.5?vQ.x*vQ.x:dot(vQ,vQ);if(r>1.)discard;
-  float a=vC.a*(uLight>.5?(1.-r)*(1.-r):smoothstep(1.,.35,r));
+  float a=vC.a*(uLight>.5?(1.-r)*(1.-r):1.-smoothstep(.35,1.,r));
   float fd=vD*uFogD,f=1.-exp(-fd*fd);
   vec3 c=uLight>.5?vC.rgb:mix(vC.rgb,uFog,f);
   o=vec4(c*a,uLight>.5?0.:a*(1.-f*.7));
@@ -1436,11 +1467,10 @@ function initRender(){
   R.wVao=gl.createVertexArray();gl.bindVertexArray(R.wVao);const wb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,wb);gl.bufferData(gl.ARRAY_BUFFER,wq,gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);gl.bindVertexArray(null);
   // Tiefenkarte fürs Wasser
-  const N=GN+1,dep=new Uint8Array(N*N);
-  for(let k=0;k<N*N;k++)dep[k]=clamp(-HG[k]/40,0,1)*255|0;
+  const N=GN+1;
   R.hm=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,R.hm);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,N,N,0,gl.RED,gl.UNSIGNED_BYTE,dep);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,N,N,0,gl.RED,gl.FLOAT,new Float32Array(HG));
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   // Teilchen-Puffer
   R.pVao=gl.createVertexArray();R.pBuf=gl.createBuffer();R.pData=new Float32Array(PMAX*6*11+6*11*64);
@@ -1465,7 +1495,8 @@ function initRender(){
     const hy=(ch.ymax-ch.ymin)/2+10;ch.cy=(ch.ymax+ch.ymin)/2;ch.rad=Math.hypot(CHS*.75,CHS*.75,hy);
     ch.ter=ch.obj=ch.tree=null;   // Speicher freigeben
   }
-  R.glob=upload(W.glob);W.glob=null;
+  R.glob=upload(W.glob);R.deco=upload(W.deco);R.mark=upload(W.mark);W.glob=W.deco=W.mark=null;
+  R.msaa=gl.getParameter(gl.SAMPLES)>0;   // mit Kantenglättung wird die Uferkante weich
   buildClouds();
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
 }
@@ -1509,7 +1540,7 @@ function render(time){
   gl.bindVertexArray(R.skyVao);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
   // Gelände, Orte, Bäume
-  const M=R.main;gl.useProgram(M.p);setCommon(M,VP);gl.uniformMatrix4fv(M.u.uM,false,M4ID);gl.uniform4fv(M.u.uTint,NOTINT);
+  const M=R.main;gl.useProgram(M.p);setCommon(M,VP);gl.uniformMatrix4fv(M.u.uM,false,M4ID);gl.uniform4fv(M.u.uTint,NOTINT);gl.uniform1f(M.u.uA,1);
   const P=frustum(VP),ex=CAM.eye[0],ez=CAM.eye[2],far=1/ENV.fogD*2.3,tfar=Math.min(far,GFX.tree),ofar=Math.min(far,GFX.obj);
   let tris=0;
   for(const ch of CHUNKS){
@@ -1520,28 +1551,48 @@ function render(time){
     if(ch.gTree&&d<tfar){gl.bindVertexArray(ch.gTree.vao);gl.drawArrays(gl.TRIANGLES,0,ch.gTree.n);tris+=ch.gTree.n}
   }
   gl.bindVertexArray(R.glob.vao);gl.drawArrays(gl.TRIANGLES,0,R.glob.n);
+  // flache Beläge (Pisten, Pflaster) und Markierungen: in der Tiefe leicht nach vorn geschoben, sonst flimmern sie in der Ferne
+  gl.enable(gl.POLYGON_OFFSET_FILL);
+  gl.polygonOffset(-1,-2);gl.bindVertexArray(R.deco.vao);gl.drawArrays(gl.TRIANGLES,0,R.deco.n);
+  gl.polygonOffset(-2,-4);gl.bindVertexArray(R.mark.vao);gl.drawArrays(gl.TRIANGLES,0,R.mark.n);
+  gl.disable(gl.POLYGON_OFFSET_FILL);
   // Wolken
   const cn=cloudCount();if(cn){const c=CLOUDS[cn-1];gl.uniform4fv(M.u.uTint,[ENV.fog[0]*.5+.5,ENV.fog[1]*.5+.5,ENV.fog[2]*.5+.5,.38]);gl.bindVertexArray(R.clouds.vao);gl.drawArrays(gl.TRIANGLES,0,c.end);gl.uniform4fv(M.u.uTint,NOTINT)}
   // bewegliche Modelle
   for(const d of DRAW){
-    if(d.hide||d.cull&&!inFr(P,d.cull[0],d.cull[1],d.cull[2],d.cull[3]))continue;
+    if(d.hide||d.alpha||d.cull&&!inFr(P,d.cull[0],d.cull[1],d.cull[2],d.cull[3]))continue;
     gl.uniformMatrix4fv(M.u.uM,false,d.M);gl.uniform4fv(M.u.uTint,d.tint||NOTINT);
     gl.bindVertexArray(d.m.vao);gl.drawArrays(gl.TRIANGLES,0,d.m.n);
   }
   // Wasser
   gl.useProgram(R.water.p);setCommon(R.water,VP);gl.uniform1f(R.water.u.uT,time);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,R.hm);gl.uniform1i(R.water.u.uHM,0);
+  gl.uniform1f(R.water.u.uCut,R.msaa?.01:.5);gl.uniform2f(R.water.u.uVS,w,h);
+  gl.uniformMatrix4fv(R.water.u.uIVR,false,m4inv(m4mul(proj,m4look([0,0,0],vsub(CAM.look,CAM.eye),CAM.up))));
+  gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-16);   // Wasser gewinnt knapp gegen flachen Grund darunter
+  if(R.msaa)gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   gl.bindVertexArray(R.wVao);gl.drawArrays(gl.TRIANGLES,0,6);
+  gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
   // Schatten der Flugzeuge
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   const S=R.shadow;gl.useProgram(S.p);gl.uniformMatrix4fv(S.u.uVP,false,VP);gl.uniform3fv(S.u.uL,ENV.night>.6?[0,1,0]:ENV.sun);
   gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);gl.depthMask(false);
+  gl.polygonOffset(-2,-24);
   for(const d of DRAW){
     if(!d.shadow)continue;
     gl.uniformMatrix4fv(S.u.uM,false,d.M);gl.uniform1f(S.u.uG,d.shadow[0]);gl.uniform1f(S.u.uA,d.shadow[1]);
     gl.bindVertexArray(d.m.vao);gl.drawArrays(gl.TRIANGLES,0,d.m.n);
   }
-  gl.disable(gl.STENCIL_TEST);
+  gl.disable(gl.STENCIL_TEST);gl.disable(gl.POLYGON_OFFSET_FILL);
+  // durchscheinende Teile (Propellerscheibe)
+  let tp=false;
+  for(const d of DRAW){
+    if(!d.alpha||d.hide)continue;
+    if(!tp){tp=true;gl.useProgram(M.p);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+    gl.uniformMatrix4fv(M.u.uM,false,d.M);gl.uniform4fv(M.u.uTint,d.tint||NOTINT);gl.uniform1f(M.u.uA,d.alpha);
+    gl.bindVertexArray(d.m.vao);gl.drawArrays(gl.TRIANGLES,0,d.m.n);
+  }
+  if(tp)gl.uniform1f(M.u.uA,1);
   // Lichter in der Nacht
   const right=[view[0],view[4],view[8]],up=[view[1],view[5],view[9]];
   const Pp=R.part;gl.useProgram(Pp.p);setCommon(Pp,VP);gl.uniform3fv(Pp.u.uR,right);gl.uniform3fv(Pp.u.uU,up);
@@ -1627,7 +1678,7 @@ function buildPlane(id,paintIdx){
   const body=new MB(2048),cab=new MB(2048),gearM=new MB(512),prop=new MB(256);
   const surf=[];   // Ruder: {mb,piv,ax,ctl,max}
   const S=(ctl,piv,ax,max,fn)=>{const m=new MB(256);fn(m);surf.push({mb:m,piv,ax,ctl,max})};
-  const blades=(m,n,len,c)=>{for(let k=0;k<n;k++){const a=k/n*Math.PI*2;m.beam([0,0,0],[Math.cos(a)*len,Math.sin(a)*len,0],.16,c)}m.ico(0,0,-.12,.17,.17,.32,ACC)};
+  const blades=(m,n,len,c)=>{P.propR=len;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;m.beam([0,0,0],[Math.cos(a)*len,Math.sin(a)*len,0],.16,c)}m.ico(0,0,-.12,.17,.17,.32,ACC)};
   const P={id,gearPts:[],floatPts:[],body:[],eye:[0,0,0],props:[]};
   if(id==='spatz'||id==='libelle'){
     const L=id==='libelle'?1.06:1;
@@ -1769,6 +1820,7 @@ function buildPlane(id,paintIdx){
     P.eye=[-.35,.78,-5];P.span=sp;P.len=14.5;P.exh=[[1.45,.95,4.8],[-1.45,.95,4.8]];
   }
   P.mBody=upload(body);P.mCab=upload(cab);P.mGear=upload(gearM);P.mProp=prop.n?upload(prop):null;
+  if(P.mProp){const d=new MB(128),r=(P.propR||1)*1.02,dc=C(0xb4b9c0);for(let k=0;k<24;k++){const a0=k/24*Math.PI*2,a1=(k+1)/24*Math.PI*2;d.tri([0,0,0],[Math.cos(a0)*r,Math.sin(a0)*r,0],[Math.cos(a1)*r,Math.sin(a1)*r,0],dc)}P.mDisc=upload(d)}
   P.surf=surf.map(s=>({m:upload(s.mb),piv:s.piv,ax:s.ax,ctl:s.ctl,max:s.max}));
   // Umriss für die Kamera
   P.rad=Math.max(P.span,P.len/2);P.cam=D.cam;
@@ -1789,7 +1841,9 @@ function drawPlane(P,q,p,o={}){
   }
   if(P.mProp)for(const pp of P.props){
     const lq=qaxis([0,0,1],(o.prop||0)*(pp[0]<0?-1:1));
-    DRAW.push({m:P.mProp,M:m4mul(M,m4qp(lq,pp)),tint:o.tint});
+    const Mp=m4mul(M,m4qp(lq,pp));
+    DRAW.push({m:P.mProp,M:Mp,tint:o.tint});
+    if(P.mDisc&&o.blur>.02)DRAW.push({m:P.mDisc,M:Mp,tint:o.tint,alpha:o.blur*.3});
   }
 }
 
@@ -1857,7 +1911,7 @@ function stepFlight(F,dt,A){
   // Triebwerk
   const sp=D.spool*(F.thrC>F.thr?1:1.6);
   F.thr+=clamp(F.thrC-F.thr,-sp*dt,sp*dt);
-  F.prop+=dt*(8+F.thr*55);
+  const pr=8+F.thr*55;F.prop+=dt*Math.min(pr,12);F.blur=clamp((pr-16)/30,0,1);
   F.wind=windAt(F,dt);
   if(F.ground)stepGround(F,dt,A);else stepAir(F,dt,A);
   const sh=surfH(F.p[0],F.p[2]);F.agl=F.p[1]-sh;
@@ -2547,10 +2601,10 @@ function worldParticles(dt){
 const CAMS={f:[0,0,-1],pos:null,orbit:0,shake:0};
 function camFly(dt){
   const P=F.P,at=attitude(F),mode=S.set.cam;
-  if(F.crashed){CAMS.orbit+=dt*.25;const d=P.rad*3+12;CAM.eye=[F.p[0]+Math.cos(CAMS.orbit)*d,Math.max(F.p[1]+d*.35,surfH(F.p[0],F.p[2])+3),F.p[2]+Math.sin(CAMS.orbit)*d];CAM.look=F.p.slice();CAM.up=[0,1,0];CAM.near=.6;CAM.fov=60*DEG;return}
+  if(F.crashed){CAMS.orbit+=dt*.25;const d=P.rad*3+12;CAM.eye=[F.p[0]+Math.cos(CAMS.orbit)*d,Math.max(F.p[1]+d*.35,surfH(F.p[0],F.p[2])+3),F.p[2]+Math.sin(CAMS.orbit)*d];CAM.look=F.p.slice();CAM.up=[0,1,0];CAM.near=1;CAM.fov=60*DEG;return}
   if(mode===1){
     const e=vadd(F.p,qrot(F.q,P.eye));
-    CAM.eye=e;CAM.look=vadd(e,qrot(F.q,[0,-.09,-1]));CAM.up=at.u;CAM.near=.15;CAM.fov=70*DEG;
+    CAM.eye=e;CAM.look=vadd(e,qrot(F.q,[0,-.09,-1]));CAM.up=at.u;CAM.near=.4;CAM.fov=70*DEG;
     if(CAMS.shake>0){const s=CAMS.shake;CAM.eye=vadd(CAM.eye,[(Math.random()-.5)*s*.05,(Math.random()-.5)*s*.05,0])}
     return;
   }
@@ -2564,7 +2618,7 @@ function camFly(dt){
   if(!CAMS.pos)CAMS.pos=e;CAMS.pos=vlerp(CAMS.pos,e,1-Math.exp(-dt*12));
   CAM.eye=CAMS.pos.slice();
   CAM.look=vadd(vadd(F.p,vsc(CAMS.f,dist*.5)),vsc(up,dist*.12));
-  CAM.up=up;CAM.near=.6;CAM.fov=(62+clamp((V-40)/6,0,10))*DEG;
+  CAM.up=up;CAM.near=1;CAM.fov=(62+clamp((V-40)/6,0,10))*DEG;
   if(CAMS.shake>0&&S.set.shake!==0){const s=CAMS.shake*.12;CAM.eye=vadd(CAM.eye,[(Math.random()-.5)*s,(Math.random()-.5)*s,(Math.random()-.5)*s])}
 }
 
@@ -2707,7 +2761,10 @@ function flightParticles(dt){
   if(F.D.jet&&F.p[1]>1500&&!F.ground)for(const e of F.P.exh)spawn(vadd(F.p,qrot(F.q,e)),vsc(F.v,.1),[1,1,1,.55],1,5,{grow:1.5,drag:.2});
   if(F.D.jet&&F.thr>.5&&F.p[1]<1500)for(const e of F.P.exh)if(Math.random()<.3)spawn(vadd(F.p,qrot(F.q,e)),vsc(F.v,.6),[.6,.6,.62,.12],1.2,1.5,{grow:2});
   if(F.t<3&&F.thr>.2&&Math.random()<.5&&!F.D.jet)spawn(vadd(F.p,qrot(F.q,[0,0,-2])),[0,1,0],[.4,.4,.4,.4],1,1.5,{grow:1.5});
-  // Positionslichter
+}
+/* Positionslichter: in jedem Bild, sonst blinken sie */
+function planeLights(){
+  if(F.crashed)return;
   if(ENV.night>.2||F.ground){
     const sp=F.P.span,y=F.P.body[3][1];
     EXTRA_ADD.push({p:vadd(F.p,qrot(F.q,[-sp,y,0])),c:[1,.1,.05,.9],s:.6,stretch:0,t:0,life:1,fade:0});
@@ -3167,8 +3224,8 @@ function demoStep(dt){
   autopilot(F,{hdg:(Math.atan2(hx,-hz)+Math.PI*2)%(Math.PI*2),alt:300,spd:46,bank:.35});
   let n=Math.min(8,Math.round(dt*120));while(n-->0)stepFlight(F,1/120,{trim:1,level:1,protect:1});
   if(F.crashed||F.p[1]<120)airStart(F,[1500,300,1500],Math.PI,46);
-  const a=TIME*.06;CAM.eye=vadd(F.p,[Math.cos(a)*26,5+Math.sin(TIME*.11)*3,Math.sin(a)*26]);CAM.look=vadd(F.p,[0,1,0]);CAM.up=[0,1,0];CAM.fov=55*DEG;CAM.near=.6;
-  drawPlane(F.P,F.q,F.p,{shadow:[surfH(F.p[0],F.p[2]),.25],gear:F.gear,ctl:F.ctl,prop:F.prop});
+  const a=TIME*.06;CAM.eye=vadd(F.p,[Math.cos(a)*26,5+Math.sin(TIME*.11)*3,Math.sin(a)*26]);CAM.look=vadd(F.p,[0,1,0]);CAM.up=[0,1,0];CAM.fov=55*DEG;CAM.near=1;
+  drawPlane(F.P,F.q,F.p,{shadow:[shadowH(F.p[0],F.p[2]),.25],gear:F.gear,ctl:F.ctl,prop:F.prop,blur:F.blur});
 }
 
 /* ---------- Flugplatz (Hub) ---------- */
@@ -3193,7 +3250,7 @@ function hubFrame(dt){
   const f=vnorm(vsub(P.p,e)),r=vnorm(vcross(f,[0,1,0]));
   CAM.look=VH>VW?vadd(P.p,[0,-d*.28,0]):vsub(vadd(P.p,[0,.6,0]),vsc(r,d*.34));
   const water=APID[S.ap].surf==='wasser';
-  drawPlane(P.P,P.q,P.p,{shadow:[water?0:APID[S.ap].e+.08,.45],gear:P.gear,ctl:{pitch:0,roll:0,yaw:0},prop:.4});
+  drawPlane(P.P,P.q,P.p,{shadow:[water?.05:APID[S.ap].e+.16,.45],gear:P.gear,ctl:{pitch:0,roll:0,yaw:0},prop:.4});
 }
 function showHub(tab){
   MODE='hub';UI.screen='hub';PAUSED=false;F=null;M=null;$('#fl').classList.add('off');radioHide();
@@ -3662,12 +3719,15 @@ document.addEventListener('touchend',()=>audioInit(),{passive:true});document.ad
 
 /* ---------- Hauptschleife ---------- */
 const STEP=1/120;
+function qnlerp(a,b,t){const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1;return qnorm([a[0]+(b[0]*s-a[0])*t,a[1]+(b[1]*s-a[1])*t,a[2]+(b[2]*s-a[2])*t,a[3]+(b[3]*s-a[3])*t])}
 let last=0,acc=0,saveT=20,slowT=0,perf={t:0,n:0,cool:3};
 function loop(now){
   requestAnimationFrame(loop);
   let dt=(now-last)/1000;last=now;
   if(!(dt>=0))dt=0;if(dt>.1)dt=.1;
   if(MODE==='load')return;
+  // Größe vor dem Zeichnen anpassen: eine neue Leinwand ist leer und würde sonst ein Bild lang aufblitzen
+  slowT-=dt;if(slowT<=0){slowT=.5;resize();if(MODE==='fly')checkAch()}
   const run=!PAUSED;
   if(run)TIME+=dt;
   DRAW.length=0;EXTRA_ADD.length=0;
@@ -3675,16 +3735,20 @@ function loop(now){
   if(MODE==='fly'&&F){
     if(run){
       applyInput(dt);
-      acc+=dt;let n=0;while(acc>=STEP&&n<12){flightTick(STEP);acc-=STEP;n++}if(n>=12)acc=0;
+      acc+=dt;let n=0;while(acc>=STEP&&n<12){F.pp=F.p.slice();F.pq=F.q.slice();flightTick(STEP);acc-=STEP;n++}if(n>=12)acc=0;
       flightEvents();flightParticles(dt);
       S.st.time+=dt;if(!F.ground&&!F.crashed)S.st.km+=F.V*dt/1000;
       CAMS.shake=Math.max(0,CAMS.shake-dt*2.5);
     }
+    // zwischen zwei Rechenschritten zeichnen: gleichmäßige Bewegung auch bei schwankender Bildrate
+    const sp=F.p,sq=F.q;
+    if(F.pp&&vdist(F.pp,F.p)<30){const a=clamp(acc/STEP,0,1);F.p=vlerp(F.pp,F.p,a);F.q=qnlerp(F.pq,F.q,a)}
     if(M)drawMission(TIME);
     camFly(run?dt:0);
-    const sh=surfH(F.p[0],F.p[2]);
-    drawPlane(F.P,F.q,F.p,{cockpit:S.set.cam===1&&!F.crashed,shadow:[sh+.06,clamp(1-F.agl/150,0,1)*.45],gear:F.gear,ctl:F.ctl,prop:F.prop,
+    drawPlane(F.P,F.q,F.p,{cockpit:S.set.cam===1&&!F.crashed,shadow:[shadowH(F.p[0],F.p[2]),clamp(1-F.agl/150,0,1)*.45],gear:F.gear,ctl:F.ctl,prop:F.prop,blur:F.blur,
       tint:F.crashed&&!F.crashed.water?[.12,.1,.09,Math.min(.6,F.crashed.t*.5)]:undefined});
+    planeLights();
+    F.p=sp;F.q=sq;
     updFlightUI();
   }else if(MODE==='title'&&F)demoStep(dt);
   else if(MODE==='hub')hubFrame(dt);
@@ -3698,7 +3762,6 @@ function loop(now){
     if(perf.t>1.5){const avg=perf.t/perf.n;perf.t=0;perf.n=0;
       if(perf.cool<=0){if(avg>1/38&&GFX.scale>.55){GFX.scale=Math.round((GFX.scale-.1)*100)/100;perf.cool=2}
         else if(avg<1/56&&GFX.scale<1){GFX.scale=Math.min(1,Math.round((GFX.scale+.05)*100)/100);perf.cool=6}}}}
-  slowT-=dt;if(slowT<=0){slowT=.5;resize();if(MODE==='fly')checkAch()}
   saveT-=dt;if(saveT<=0){saveT=20;if(MODE==='fly')saveNow()}
 }
 
