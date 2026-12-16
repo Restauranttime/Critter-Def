@@ -193,7 +193,7 @@ img{display:block}
    1. Grundlagen  2. Welt  3. Bilder  4. Spielzustand  5. Spiellogik
    6. Zeichnen  7. Oberfläche  8. Ton  9. Speichern  10. Start
    ===================================================================== */
-const BUILD='2026-12-16-1';
+const BUILD='2026-12-16-2';
 const KEY='treibholz-v1',BKEY='treibholz-rekord',SKEY='treibholz-ton';
 const TAU=Math.PI*2,DAY=360,WS=2560,GS=8,GN=WS/GS+1,CH=256,STEP=1/60;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rr=(a,b)=>a+Math.random()*(b-a);
@@ -1475,7 +1475,7 @@ async function pushCloud(js){
 }
 async function connectCloud(){
   try{
-    if(!window.claude||typeof window.claude.use!=='function')return;
+    if(!window.claude||typeof window.claude.use!=='function'){connectCloud.n=(connectCloud.n||0)+1;if(connectCloud.n<8)setTimeout(connectCloud,400);return}
     const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;
     const uid=await user.id();if(!uid)return;DB=db;UID=uid;
     const snap=await db.doc('data/users/'+uid+'/treibholz').get();
