@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Urzeit</title>
+<!--pwa-->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Urzeit">
+<meta name="theme-color" content="#14110d">
+<link rel="apple-touch-icon" href="urzeit-icon-180.png">
+<link rel="icon" type="image/png" href="urzeit-icon-192.png">
+<link rel="manifest" href="urzeit.webmanifest">
+<!--/pwa-->
+<style>
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#14110d}
+body{font-family:-apple-system,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#f3ead8;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-text-size-adjust:100%}
+#gl{position:fixed;left:0;top:0;display:block;touch-action:none}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 60%,#3a2a16 0%,#14110d 70%);z-index:50;transition:opacity .8s}
+#boot h1{font:700 44px/1 Georgia,"Times New Roman",serif;letter-spacing:.22em;margin:0 0 18px;color:#f1d9a6;text-shadow:0 2px 18px rgba(255,170,60,.35)}
+#boot .bar{width:min(60vw,320px);height:4px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin:0 auto}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c98a3a,#f1d9a6);transition:width .25s}
+#boot p{margin:14px 0 0;font-size:13px;color:#b9a684;text-align:center;min-height:1.2em}
+</style>
+</head>
+<body>
+<div id="boot"><div style="text-align:center"><h1>URZEIT</h1><div class="bar"><i id="bootBar"></i></div><p id="bootMsg">Lade …</p></div></div>
+<div id="app"></div>
+<script>
+/*__URZEIT_JS__*/
+</script>
+</body>
+</html>
