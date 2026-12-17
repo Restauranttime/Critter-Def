@@ -1,6 +1,8 @@
 // Gelände in 256-m-Kacheln mit 5 Detailstufen (LOD) und Schürzen gegen Spalten.
 // Material ist austauschbar: terrain.setMaterial(mat). Jede Ecke hat die Attribute
 //   position, normal, biome (vec4: Gewichte für Gras/Wald/Dschungel/Sumpf usw. siehe unten), slope (float)
+//   aux (vec4, für das Geländematerial): x = Wassertiefe (Wasserspiegel − Gelände, negativ = Höhe über dem Wasser),
+//        y = Abstand zur Flussmitte (m, max. 200), z = Mulde/Kuppe (Höhe minus Umgebungsmittel, m), w = frei
 import * as THREE from 'three';
 import { BIOME } from './gen.js';
 
@@ -45,11 +47,19 @@ export class Terrain {
     const w = this.world, step = STEPS[lod], n = CH / step + 1;
     const vcount = n * n + 4 * n; // + Schürze
     const pos = new Float32Array(vcount * 3), nor = new Float32Array(vcount * 3), bioA = new Float32Array(vcount * 4), bioB = new Float32Array(vcount * 4), col = new Float32Array(vcount * 3);
+    const aux = new Float32Array(vcount * 4);
+    const NN = w.N, HALF = w.half, CELL = w.cell;
     const nrm = { x: 0, y: 1, z: 0 };
     const setV = (k, x, z, drop) => {
       const y = w.heightAt(x, z) - drop;
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
       w.normalAt(x, z, nrm);
+      // Zusatzwerte für das Geländematerial
+      const h0 = y + drop;
+      aux[k * 4] = w.waterAt(x, z) - h0;
+      const ri = Math.min(NN - 1, Math.max(0, Math.round((x + HALF) / CELL))), rj = Math.min(NN - 1, Math.max(0, Math.round((z + HALF) / CELL)));
+      aux[k * 4 + 1] = Math.min(200, w.riverDist[rj * NN + ri]);
+      aux[k * 4 + 2] = h0 - 0.25 * (w.heightAt(x + 6, z) + w.heightAt(x - 6, z) + w.heightAt(x, z + 6) + w.heightAt(x, z - 6));
       nor[k * 3] = nrm.x; nor[k * 3 + 1] = nrm.y; nor[k * 3 + 2] = nrm.z;
       // Biom-Gewichte: 5 Proben (Mitte + Kreuz) für weiche Übergänge
       const s = Math.max(4, step);
@@ -100,6 +110,7 @@ export class Terrain {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setAttribute('bioA', new THREE.BufferAttribute(bioA, 4));
     geo.setAttribute('bioB', new THREE.BufferAttribute(bioB, 4));
+    geo.setAttribute('aux', new THREE.BufferAttribute(aux, 4));
     geo.setIndex(vcount > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
     geo.boundingBox = c.box.clone();
     geo.boundingSphere = c.box.getBoundingSphere(new THREE.Sphere());

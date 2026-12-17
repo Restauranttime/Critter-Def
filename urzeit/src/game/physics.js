@@ -10,6 +10,12 @@ const NODE_R = {
 };
 export function nodeRadius(kind, scale) { return (NODE_R[kind] || 0) * scale; }
 
+// Treppe/Dach: steigt von lokal z=+hz (unten) nach z=−hz (oben)
+function rampHeight(b, lz) {
+  const t = Math.max(0, Math.min(1, (b.hz - lz) / (2 * b.hz)));
+  return b.ramp.base + b.ramp.h * t;
+}
+
 export class Physics {
   constructor(world) {
     this.world = world;
@@ -54,7 +60,9 @@ export class Physics {
     this.boxesNear(x, z, radius + 1, (b) => {
       if (!b.walkTop) return;
       const lx = (x - b.x) * b.cos + (z - b.z) * b.sin, lz = -(x - b.x) * b.sin + (z - b.z) * b.cos;
-      if (Math.abs(lx) <= b.hx + radius * 0.5 && Math.abs(lz) <= b.hz + radius * 0.5 && b.y1 <= y + step && b.y1 > g) g = b.y1;
+      if (Math.abs(lx) > b.hx + radius * 0.5 || Math.abs(lz) > b.hz + radius * 0.5) return;
+      const top = b.ramp ? rampHeight(b, lz) : b.y1;
+      if (top <= y + step && top > g) g = top;
     });
     return g;
   }
@@ -80,6 +88,7 @@ export class Physics {
       if (opts.ignore && opts.ignore.has(b.owner)) return;
       const dx = p.x - b.x, dz = p.z - b.z;
       const lx = dx * b.cos + dz * b.sin, lz = -dx * b.sin + dz * b.cos;
+      if (b.ramp && p.y + 0.55 >= rampHeight(b, Math.max(-b.hz, Math.min(b.hz, lz)))) return; // auf der Treppe
       const cx = Math.max(-b.hx, Math.min(b.hx, lx)), cz = Math.max(-b.hz, Math.min(b.hz, lz));
       let ox = lx - cx, oz = lz - cz;
       const d = Math.hypot(ox, oz);
