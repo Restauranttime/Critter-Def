@@ -98,24 +98,28 @@ export function createImpostorMesh(bake, capacity) {
   geo.setAttribute('aPos', aPos); geo.setAttribute('aCell', aCell);
   geo.instanceCount = 0;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
-  const U = { uImpAlb: { value: bake.albedo }, uImpNrm: { value: bake.normal }, uImpMin: { value: 200 } };
+  const U = { uImpAlb: { value: bake.albedo }, uImpNrm: { value: bake.normal }, uImpMin: { value: 200 }, uImpMax: { value: 220 } };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aPos;
 attribute vec2 aCell;
-uniform float uImpMin;
+uniform float uImpMin, uImpMax;
+varying float vImpFade;
 varying vec2 vImpUv;
 varying vec3 vImpR, vImpU, vImpF;
 varying float vImpFlip;`)
       .replace('#include <project_vertex>', `
 vec3 ctr = aPos.xyz; float S = aPos.w;
-if (length(ctr.xz - cameraPosition.xz) < uImpMin) S = 0.0;
+float impD = length(ctr.xz - cameraPosition.xz);
+if (impD < uImpMin) S = 0.0;
+vImpFade = smoothstep(uImpMin, uImpMax, impD);
 vec3 toC = cameraPosition - ctr; toC.y = 0.0;
 toC = normalize(toC + vec3(1e-4, 0.0, 0.0));
 vec3 rgt = vec3(toC.z, 0.0, -toC.x);
 vec3 wp = ctr + rgt * (position.x * S) + vec3(0.0, position.y * S, 0.0);
+wp.y -= clamp((impD - 450.0) * 0.004, 0.0, 6.0); // grobes fernes Gelände liegt an Graten tiefer
 vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
 gl_Position = projectionMatrix * mvPosition;
 vImpR = mat3(viewMatrix) * rgt; vImpU = mat3(viewMatrix) * vec3(0.0, 1.0, 0.0); vImpF = mat3(viewMatrix) * toC;
@@ -128,8 +132,10 @@ uniform sampler2D uImpAlb;
 uniform sampler2D uImpNrm;
 varying vec2 vImpUv;
 varying vec3 vImpR, vImpU, vImpF;
-varying float vImpFlip;`)
-      .replace('#include <map_fragment>', `{ vec4 ia = texture(uImpAlb, vImpUv); diffuseColor.rgb *= ia.rgb; diffuseColor.a = clamp(ia.a * 1.6 - 0.1, 0.0, 1.0); }`)
+varying float vImpFlip;
+varying float vImpFade;`)
+      .replace('#include <map_fragment>', `if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) >= vImpFade) discard;
+{ vec4 ia = texture(uImpAlb, vImpUv); diffuseColor.rgb *= ia.rgb; diffuseColor.a = clamp(ia.a * 1.6 - 0.1, 0.0, 1.0); }`)
       .replace('#include <normal_fragment_begin>', `
 float faceDirection = 1.0;
 vec3 inb = texture(uImpNrm, vImpUv).xyz * 2.0 - 1.0;
@@ -137,7 +143,7 @@ if (vImpFlip > 0.5) inb.x = -inb.x;
 vec3 normal = normalize(vImpR * inb.x + vImpU * inb.y + vImpF * inb.z);
 vec3 nonPerturbedNormal = normal;`);
   };
-  mat.customProgramCacheKey = () => 'urzeit-impostor-1';
+  mat.customProgramCacheKey = () => 'urzeit-impostor-2';
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.castShadow = false; mesh.receiveShadow = false;

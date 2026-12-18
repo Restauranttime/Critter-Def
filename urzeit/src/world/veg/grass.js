@@ -199,7 +199,7 @@ function makeMaterial(U, cards) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
       .replace('#include <map_fragment>', cards
-        ? '{ vec4 A = texture(uVegAlb, vCovUv); diffuseColor.rgb *= A.rgb * vCovTint; diffuseColor.a = A.a; }'
+        ? '{ if (length(vViewPosition) < 0.9) discard; vec4 A = texture(uVegAlb, vCovUv); diffuseColor.rgb *= A.rgb * vCovTint; diffuseColor.a = A.a; }'
         : 'diffuseColor.rgb *= vCovTint;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

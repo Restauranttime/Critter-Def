@@ -120,15 +120,25 @@ export class Terrain {
   // Jede Runde: passende Detailstufe je Kachel; höchstens ein paar neue Kacheln pro Runde bauen
   update(camera, budget = 3) {
     const p = camera.position;
-    let built = 0;
+    // Nach einem großen Sprung (Start, Wiederbeleben, Schnellreise) die nahen Kacheln sofort fein bauen,
+    // sonst stehen Felsen und Bäume kurz auf grobem Gelände in der Luft.
+    const jump = !this._lp || Math.hypot(p.x - this._lp.x, p.z - this._lp.z) > 120;
+    this._lp = { x: p.x, z: p.z };
+    const todo = [];
     for (const c of this.chunks) {
       const d = c.box.distanceToPoint(this._v.set(p.x, Math.max(c.box.min.y, Math.min(p.y, c.box.max.y)), p.z)) / this.lodBias;
       let lod = 0;
       while (lod < 4 && d > DIST[lod]) lod++;
       if (c.allUnder && lod < 3) lod = 3;
-      if (lod === c.lod) continue;
+      if (lod !== c.lod) todo.push({ c, d, lod });
+    }
+    // nächste Kacheln zuerst
+    todo.sort((a, b) => a.d - b.d);
+    let built = 0;
+    for (const { c, lod } of todo) {
       if (!c.meshes[lod]) {
-        if (built >= budget && c.lod >= 0) continue;
+        const urgent = c.lod < 0 || (lod <= 1 && (jump || c.lod - lod >= 2));
+        if (built >= budget && !urgent) continue;
         const m = new THREE.Mesh(this.buildGeometry(c, lod), this.material);
         m.receiveShadow = true;
         m.castShadow = lod <= 1;
@@ -141,7 +151,6 @@ export class Terrain {
       if (c.lod >= 0 && c.meshes[c.lod]) this.group.remove(c.meshes[c.lod]);
       this.group.add(c.meshes[lod]);
       c.lod = lod;
-      // weit entfernte, nicht mehr gebrauchte feine Stufen freigeben
       for (let l = 0; l < lod - 1; l++) if (c.meshes[l]) { c.meshes[l].geometry.dispose(); c.meshes[l] = null; }
     }
     return built;
