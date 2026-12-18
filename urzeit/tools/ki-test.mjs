@@ -32,10 +32,15 @@ console.log('Fluchttier:', await run(`
 console.log('Trike verteidigt sich:', await run(`
   for (const c of [...g.creatures.list]) g.creatures.remove(c);
   p.hp = p.hpMax;
+  // Auf „Brutal“: Revier verteidigen (erst Drohung, dann Angriff wenn man nah bleibt)
+  const d0 = g.diff; g.diff = { ...d0, territorial: true };
+  const c2 = g.creatures.create('stego', g.ppos.x - 4, g.ppos.z, { level: 10 });
+  step(1); const b1 = c2.action; step(5); const b2 = c2.state; g.diff = d0;
+  g.creatures.remove(c2); p.hp = p.hpMax;
   const c = g.creatures.create('trike', g.ppos.x + 8, g.ppos.z, { level: 10 });
-  step(3); const s1 = c.state;
-  g.creatures.damage(c, 10, 0, 'player'); step(3);
-  return { vorher: s1, nachher: c.state, hp: Math.round(p.hp) };
+  step(4); const s1 = c.state, hp1 = Math.round(p.hp);
+  g.creatures.damage(c, 10, 0, 'player'); step(1);
+  return { brutalErst: b1, brutalDann: b2, normalNah: s1, hpOhneAngriff: hp1, nachAngriff: c.state };
 `));
 console.log('Betäuben mit Keule:', await run(`
   for (const c of [...g.creatures.list]) g.creatures.remove(c);

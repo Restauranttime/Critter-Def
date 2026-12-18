@@ -104,11 +104,14 @@ export class UI {
   applySettings() {
     const S = this.settings, g = this.game;
     this.input.autoRunEnabled = S.autoRun;
+    this.input.fixedStick = S.stickFixed !== false;
     this.input.lookSens = 1;
     this.hud.applyLayout();
     if (g) {
       g.ctrl.sens = 0.0052 * S.sens;
       g.ctrl.invertY = !!S.invertY;
+      g.ctrl.camFollow = S.camFollow !== false;
+      g.ctrl.camFollowSpeed = S.camFollowSpeed ?? 1;
       g.sound?.setVolume?.(S.vol);
     }
     this.app?.sound?.setVolume?.(S.vol);

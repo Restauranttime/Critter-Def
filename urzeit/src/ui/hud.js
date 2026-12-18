@@ -122,6 +122,7 @@ export class HUD {
     this.el.stick = R.appendChild(h('div', { class: 'stick idle' }, this.el.knob));
     this.el.autorun = R.appendChild(h('div', { class: 'autorun' }, 'Auto-Laufen'));
     this.input.onStick = (s) => this.drawStick(s);
+    this.input.stickHome = () => { const r = this.el.stick.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
     this.drawStick(null);
     // Aktionsknöpfe
     this.el.btnLayer = R.appendChild(h('div', {}));

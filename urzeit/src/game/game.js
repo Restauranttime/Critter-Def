@@ -19,7 +19,7 @@ import { PlaceholderSky, PlaceholderVegetation, placeholderAvatar, silentSound }
 export const DIFFICULTY = {
   entspannt: { name: 'Entspannt', dmgTaken: 0.5, hunger: 0.7, aggro: 0.7, harvest: 3, levelShift: -0.15, tame: 1.5, desc: 'Weniger Schaden, langsamer Hunger, Raubtiere bemerken dich später.' },
   normal: { name: 'Normal', dmgTaken: 1, hunger: 1, aggro: 1, harvest: 2, levelShift: 0, tame: 1, desc: 'Raptoren jagen im Rudel, ein T-Rex ist anfangs tödlich.' },
-  brutal: { name: 'Brutal', dmgTaken: 1.6, hunger: 1.3, aggro: 1.3, harvest: 1.5, levelShift: 0.2, tame: 0.8, desc: 'Harte Tiere, harter Hunger. Jeder Fehler kann tödlich sein.' },
+  brutal: { name: 'Brutal', dmgTaken: 1.6, hunger: 1.3, aggro: 1.3, harvest: 1.5, levelShift: 0.2, tame: 0.8, territorial: true, desc: 'Harte Tiere, harter Hunger. Auch große Pflanzenfresser verteidigen ihr Revier. Jeder Fehler kann tödlich sein.' },
 };
 
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3();
@@ -1076,6 +1076,7 @@ export class Game {
         ctrl.pos.set(c.x + _v.x, c.y + _v.y - 0.85, c.z + _v.z);
         ctrl.vel.set(0, 0, 0);
         ctrl.yaw = c.yaw;
+        if (allowMove) ctrl.followCamera(dt, c.yaw, Math.abs(c.speed || 0), Math.max(3, (c.S.walk || 3) * 2));
         ctrl.swimming = false; ctrl.underwater = this.world.waterAt(ctrl.pos.x, ctrl.pos.z) > ctrl.pos.y + 1.6; ctrl.onGround = true; ctrl.speed = 0;
       }
     } else {
@@ -1084,6 +1085,7 @@ export class Game {
         speedMul, canSprint: p.stamina > 1 && enc <= 1, sprintHeld: inp.btn.sprint || inp.stickFull, jumpTap: T.has('jump'), jumpHeld: inp.btn.jump,
         diveHeld: inp.btn.crouch, crouchTap: !this.buildMode && T.has('crouch'), canJump: p.stamina > 8 && enc <= 1, aiming: this.aiming || this.buildMode,
       });
+      if (allowMove && !this.aiming && !this.buildMode) ctrl.followCamera(dt, ctrl.yaw, ctrl.speed);
       if (ctrl.jumped) { ctrl.jumped = false; p.stamina = Math.max(0, p.stamina - 8); this.sound.play('sprung', { vol: 0.5, rate: this.voiceRate() }); }
       if (ctrl.landed > 0.29) {
         if (ctrl.fallSpeed > 13) { const d = (ctrl.fallSpeed - 13) * 9; this.damagePlayer(d, null); }

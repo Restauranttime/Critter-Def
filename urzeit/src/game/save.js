@@ -56,7 +56,7 @@ export const Saves = {
 const SKEY = 'urzeit-einstellungen';
 export const DEFAULT_SETTINGS = {
   quality: 'hoch', sens: 1, invertY: false, aimAssist: true, autoRun: true, holdHarvest: true, showFps: false,
-  vol: { master: 0.9, music: 0.55, sfx: 0.9, ambience: 0.8 }, layout: {}, btnScale: 1, view: 'third', camDist: 4.3, hints: true, fov: 62,
+  vol: { master: 0.9, music: 0.55, sfx: 0.9, ambience: 0.8 }, layout: {}, btnScale: 1, view: 'third', camDist: 4.3, hints: true, fov: 62, stickFixed: true, camFollow: true, camFollowSpeed: 1,
 };
 export function loadSettings() {
   try { const j = JSON.parse(localStorage.getItem(SKEY) || '{}'); return { ...DEFAULT_SETTINGS, ...j, vol: { ...DEFAULT_SETTINGS.vol, ...(j.vol || {}) }, layout: { ...(j.layout || {}) } }; }
