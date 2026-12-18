@@ -5,7 +5,7 @@ export const QUALITY = {
   // Auflösung (Anteil der Bildschirm-Pixeldichte), Schattenkarte, Sichtweite, Gras, Nachbearbeitung
   niedrig: { dpr: 1.25, shadow: 1024, view: 1400, grass: 0.35, post: false, msaa: true },
   mittel: { dpr: 1.75, shadow: 2048, view: 2200, grass: 0.7, post: true, msaa: true },
-  hoch: { dpr: 2.25, shadow: 4096, view: 3200, grass: 1.0, post: true, msaa: true },
+  hoch: { dpr: 2.0, shadow: 4096, view: 3200, grass: 1.0, post: true, msaa: true },
 };
 
 export class Engine {
@@ -68,10 +68,11 @@ export class Engine {
     if (!d.enabled || this.paused || document.hidden) { d.acc = 0; d.n = 0; return; }
     d.acc += dt; d.n++;
     if (d.block > 0) d.block -= dt;
-    if (d.acc < 3) return;
+    if (d.acc < 2) return;
     const fps = d.n / d.acc; d.acc = 0; d.n = 0;
     let s = d.scale;
-    if (fps < 44 && s > 0.6) { s = Math.max(0.6, s - 0.1); d.block = d.raised ? 40 : 8; d.raised = false; }
+    // starke Einbrüche (z. B. wenn das Handy warm wird und heruntertaktet): schneller und weiter herunter
+    if (fps < 44 && s > 0.55) { s = Math.max(0.55, s - (fps < 32 ? 0.15 : 0.1)); d.block = d.raised ? 40 : 8; d.raised = false; }
     else if (fps > 57 && s < 1 && d.block <= 0) { s = Math.min(1, s + 0.05); d.raised = true; }
     else d.raised = false;
     if (s !== d.scale) {

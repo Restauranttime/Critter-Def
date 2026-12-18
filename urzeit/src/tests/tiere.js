@@ -44,7 +44,7 @@ const hill = (x, z) => 0.9 * Math.sin(x * 0.045 + 0.4) * Math.cos(z * 0.05) + 0.
 }
 
 const sp = Q.get('boss') === 'narbenkoenig' ? 'rex' : Q.get('boss') === 'frostriese' ? 'mammut' : Q.get('sp');
-const list = sp ? Array.from({ length: num('n', 1) }, () => sp) : SPECIES_LIST.filter((s) => { try { prepareSpecies; return true; } catch { return false; } });
+const list = sp && sp.includes(',') ? sp.split(',') : sp ? Array.from({ length: num('n', 1) }, () => sp) : SPECIES_LIST.filter((s) => { try { prepareSpecies; return true; } catch { return false; } });
 const action = Q.get('action') || (num('speed', 0) > 0.3 ? 'move' : 'idle');
 const creatures = [];
 const info = document.createElement('div');
@@ -62,7 +62,7 @@ for (let i = 0; i < list.length; i++) {
   } catch (e) { console.error(id, e); lines.push(id + ': FEHLER ' + e.message); continue; }
   const L = c.info.length;
   if (!sp) { x += L * 0.5 + 1.5; c.root.position.set(x, 0, 0); c.root.rotation.y = Math.PI / 2; x += L * 0.5 + 1.5; }
-  else { c.root.position.set((i - (list.length - 1) / 2) * (c.info.length * 0.9 + 2), 0, i % 2 ? c.info.length * 0.4 : 0); c.root.rotation.y = num('yaw', 0); }
+  else { c.root.position.set((i - (list.length - 1) / 2) * (c.info.length * 0.9 + 2), 0, i % 2 && !sp.includes(',') ? c.info.length * 0.4 : 0); c.root.rotation.y = num('yaw', 0); }
   const gx = c.root.position.x, gz = c.root.position.z;
   c.root.position.y = hill(gx, gz) + num('alt', 0);
   if (Q.get('lod') === '1') c.setLod(1);
@@ -79,7 +79,7 @@ info.textContent = Q.get('info') === '0' ? '' : lines.join('\n');
 // Kamera
 function frameCamera() {
   let cx, cy, cz, L, H;
-  if (sp) { const c = creatures[0]; L = Math.max(c.info.length, 1) * Math.max(1, (list.length + 1) / 2); H = c.info.height; cx = 0; cz = 0; cy = c.root.position.y; }
+  if (sp) { const c = creatures.reduce((a, b) => (b.info.length > a.info.length ? b : a)); L = Math.max(c.info.length, 1) * Math.max(1, (list.length + 1) / 2); H = c.info.height; cx = 0; cz = 0; cy = c.root.position.y; }
   else { L = x; H = 6; cx = x / 2; cz = 0; cy = 0; }
   const zoom = num('zoom', 1);
   const cam = Q.get('cam') || (sp ? 'three' : 'side');

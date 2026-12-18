@@ -12,7 +12,21 @@ export const SPECIES = {
     walk: 2.2, run: 9.5, size: 1, aggro: 0, sight: 26, group: [2, 4], level: [1, 18],
     spawn: [[B.BEACH, 3], [B.GRASS, 3], [B.FOREST, 2], [B.JUNGLE, 1]],
     tame: { mode: 'passiv', feeds: 5, foods: ['beere', 'zaehmfutter'] }, eggs: true,
-    drops: { fleisch_roh: 2, fell: 1 }, xp: 6, desc: 'Flinker kleiner Pflanzenfresser. Lässt sich vorsichtig von Hand füttern und legt dann Eier.',
+    drops: { fleisch_roh: 2, fell: 2 }, xp: 6, desc: 'Flinker kleiner Pflanzenfresser. Lässt sich vorsichtig von Hand füttern und legt dann Eier.',
+  },
+  dodo: {
+    name: 'Dodo', short: 'Dodo', diet: 'pflanzen', temper: 'passiv', hp: 28, stamina: 60, dmg: 2, torpor: 20, weight: 30,
+    walk: 1.0, run: 3.2, size: 1, aggro: 0, sight: 14, group: [2, 5], level: [1, 15],
+    spawn: [[B.BEACH, 4], [B.GRASS, 3.5], [B.FOREST, 2.5], [B.JUNGLE, 1]],
+    tame: { mode: 'passiv', feeds: 3, foods: ['beere', 'zaehmfutter'] }, eggs: true,
+    drops: { fleisch_roh: 2, fell: 2 }, xp: 3, desc: 'Watschelnder Laufvogel. Langsam, arglos und leichte Beute: gibt Fleisch und Federhaut.',
+  },
+  proto: {
+    name: 'Protoceratops', short: 'Proto', diet: 'pflanzen', temper: 'passiv', hp: 70, stamina: 120, dmg: 5, torpor: 60, weight: 90,
+    walk: 1.8, run: 5.5, size: 1, aggro: 0, sight: 20, group: [1, 4], level: [1, 20],
+    spawn: [[B.GRASS, 3], [B.FOREST, 2], [B.BEACH, 1.5], [B.TAIGA, 2]],
+    tame: { mode: 'passiv', feeds: 4, foods: ['beere', 'zaehmfutter'] },
+    drops: { fleisch_roh: 3, fell: 4 }, xp: 8, desc: 'Kleiner Horn-Dino. Gemächlich und friedlich, wehrt sich nur schwach. Liefert reichlich Fell.',
   },
   raptor: {
     name: 'Raptor', short: 'Raptor', diet: 'fleisch', temper: 'jaeger', hp: 200, stamina: 160, dmg: 16, torpor: 160, weight: 140,

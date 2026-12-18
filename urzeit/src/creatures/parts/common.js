@@ -44,7 +44,7 @@ export function mottle(u, v, ctx, s = 30) { return ctx.fb(u * s, v * s * 0.25, 4
 export function theropodLeg(B, side, m, bones, P, R, uv, o = {}) {
   const [b1, b2, b3, b4] = bones;
   const up = [0, 0, 1];
-  const feet = { d2: o.footD2 ?? 0, c: o.footTint || [0.8, 0.78, 0.74] };
+  const feet = { d2: o.footD2 ?? 0, c: o.footTint || [0.8, 0.78, 0.74], ker: o.footKer ?? 0 };
   // Oberschenkel mit kräftiger Muskulatur, oben breit in den Körper übergehend
   const hipTop = [P.hip[0] * 0.85, P.hip[1] + R.thigh[0] * 0.55, P.hip[2] - R.thigh[0] * 0.15];
   B.sweep([

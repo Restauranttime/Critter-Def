@@ -28,7 +28,7 @@ const OUT = {
   sulfur: [['schwefel', 1.6, 'crystal'], ['stein', 0.5, 'rock']],
 };
 // Faktoren mit bloßen Händen
-export const HAND = { tree: 0.5, thatch: 1.0, bush: 1.0, fiber: 1.0, rock: 0.5, flint: 0.3, metal: 0, crystal: 0, carcass: 0.6, hide: 0.3 };
+export const HAND = { tree: 0.5, thatch: 1.0, bush: 1.0, fiber: 1.0, rock: 0.5, flint: 0.3, metal: 0, crystal: 0, carcass: 0.6, hide: 0.5 };
 // „Gesundheit“ (Anzahl Ausbeute-Einheiten) je Gruppe bei Größe 1
 const HP = { tree: 26, bush: 6, fiber: 4, rock: 20, metal: 14, obsidian: 10, crystal: 8, sulfur: 10 };
 const RESPAWN = { tree: 900, bush: 360, fiber: 300, rock: 720, metal: 900, obsidian: 900, crystal: 1200, sulfur: 900, pickup: 300 };

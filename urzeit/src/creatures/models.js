@@ -9,6 +9,8 @@ import { getDetailTexture, getCardAtlas, makePatternTexture } from './parts/text
 import { mulberry32 } from '../core/noise.js';
 import { createFish } from './parts/fish.js';
 import { buildSaddle, mountBoneOf } from './parts/saddle.js';
+import dodo from './parts/dodo.js';
+import proto from './parts/proto.js';
 import hypsi from './parts/hypsi.js';
 import raptor from './parts/raptor.js';
 import trike from './parts/trike.js';
@@ -22,7 +24,7 @@ import anky from './parts/anky.js';
 import mammut from './parts/mammut.js';
 import smilodon from './parts/smilodon.js';
 
-const SPECIES = { hypsi, raptor, trike, stego, brachio, parasaur, rex, ptera, spino, anky, mammut, smilodon };
+const SPECIES = { dodo, proto, hypsi, raptor, trike, stego, brachio, parasaur, rex, ptera, spino, anky, mammut, smilodon };
 export const SPECIES_LIST = [...Object.keys(SPECIES), 'fisch'];
 export const BOSS_SCALE = { narbenkoenig: 1.7, frostriese: 1.8 };
 

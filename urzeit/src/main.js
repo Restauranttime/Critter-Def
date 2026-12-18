@@ -91,7 +91,16 @@ async function main() {
     // Tiermodelle vorab erzeugen (sonst ruckelt es, wenn eine Art zum ersten Mal auftaucht)
     if (mods.prewarmCreatures) {
       const base = ld.textContent;
-      try { await mods.prewarmCreatures(undefined, (f) => { ld.textContent = `${base}  ${Math.round(f * 100)} %`; }); } catch (e) { console.warn('Tiere vorbereiten', e); }
+      try { await mods.prewarmCreatures(undefined, (f) => { ld.textContent = `${base}  ${Math.round(f * 85)} %`; }); } catch (e) { console.warn('Tiere vorbereiten', e); }
+      // Bosse gleich mit vorbereiten (im Spiel würde das Bild sonst für einen Moment einfrieren)
+      if (mods.prepareSpecies) {
+        const bs = [['rex', 'narbenkoenig'], ['mammut', 'frostriese']];
+        for (let k = 0; k < bs.length; k++) {
+          try { mods.prepareSpecies(bs[k][0], bs[k][1]); } catch (e) { /* */ }
+          ld.textContent = `${base}  ${85 + Math.round((k + 1) / bs.length * 15)} %`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
       ld.textContent = base;
     }
     const game = new Game({ engine, world, input, mods, settings, ui });
@@ -106,10 +115,15 @@ async function main() {
     app.sound?.setBudget?.(4);
     app.sound?.setMusic?.('ruhe', { immediate: true });
     if (!save) game.save();
-    // Im Hintergrund: Bosse und häufige Kleidung vorbereiten
+    // Shader schon jetzt übersetzen (sonst stockt das Bild, wenn etwas zum ersten Mal ins Bild kommt)
+    try {
+      const r = engine.renderer;
+      if (r.compileAsync && r.extensions?.has?.('KHR_parallel_shader_compile')) await Promise.race([r.compileAsync(engine.scene, engine.camera), new Promise((res) => setTimeout(res, 4000))]);
+      else r.compile?.(engine.scene, engine.camera);
+    } catch (e) { /* */ }
+    // Im Hintergrund: häufige Kleidung vorbereiten
     setTimeout(() => {
       try { game.avatar.wardrobe?.prewarm?.(['stoff_kopf', 'stoff_brust', 'stoff_haende', 'stoff_beine', 'stoff_fuesse', 'fell_kopf', 'fell_brust', 'fell_haende', 'fell_beine', 'fell_fuesse']); } catch { /* */ }
-      if (mods.prepareSpecies) { let k = 0; const bs = [['rex', 'narbenkoenig'], ['mammut', 'frostriese']]; const step = () => { const b = bs[k++]; if (!b) return; try { mods.prepareSpecies(b[0], b[1]); } catch { /* */ } setTimeout(step, 4000); }; setTimeout(step, 8000); }
     }, 3000);
     ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 900);
     window.__urzeit.game = game;
