@@ -1,5 +1,5 @@
 // Anzeige während des Spielens: Werte, Kompass, Knöpfe (verschiebbar), Schnellleiste, Meldungen.
-import { h, icon, itemIcon, tap, longPress, clear } from './dom.js';
+import { h, icon, itemIcon, tap, press, longPress, clear } from './dom.js';
 import { ITEMS } from '../game/items.js';
 import { saveSettings } from '../game/save.js';
 
@@ -133,8 +133,9 @@ export class HUD {
     this.hotSlots = [];
     for (let i = 0; i < 8; i++) {
       const s = h('div', { class: 'hs empty' });
-      tap(s, () => { if (s.dataset.long) return; this.input.taps.add('slot' + i); });
-      longPress(s, () => this.ui.openBook('inventar'));
+      // antippen: auswählen (Name kurz einblenden) · lang drücken: Name zeigen, leeres Feld öffnet das Inventar
+      press(s, () => { this.input.taps.add('slot' + i); this.showHotName(i, 1100); },
+        () => { if (this.game?.player?.hotbar[i]) this.showHotName(i, 2400); else this.ui.openBook('inventar'); });
       this.el.hotbar.appendChild(s);
       this.hotSlots.push(s);
     }
@@ -529,6 +530,19 @@ export class HUD {
       this.setLabel('jump', fl ? 'Steigen' : 'Springen');
       this.setLabel('crouch', fl ? 'Sinken' : 'Ducken');
     }
+  }
+
+  // Name des Gegenstands über dem Schnellleisten-Feld einblenden
+  showHotName(i, ms = 1500) {
+    const p = this.game?.player, id = p?.hotbar[i];
+    if (!id) return;
+    const def = ITEMS[id], n = p.inv.count(id);
+    this._hname?.remove(); clearTimeout(this._hnameT);
+    const slot = this.hotSlots[i];
+    const b = h('div', { class: 'hname', style: { left: (slot.offsetLeft + slot.offsetWidth / 2) + 'px' } }, (def?.name || id) + (n > 1 ? ` · ${n}` : n <= 0 ? ' · leer' : ''));
+    this.el.hotbar.appendChild(b);
+    this._hname = b;
+    this._hnameT = setTimeout(() => { b.remove(); if (this._hname === b) this._hname = null; }, ms);
   }
 
   updateHotbar(g) {

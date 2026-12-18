@@ -1,5 +1,6 @@
 // Fenster: Behälter & Stationen, Tier, Zähmen, Bauteil, Bett, Tod, Tagebuchseite, Ende, Pause, Einstellungen.
-import { h, icon, itemIcon, tap, clear } from './dom.js';
+import { h, icon, itemIcon, tap, press, clear } from './dom.js';
+import { openItemMenu, closeItemMenu } from './itemmenu.js';
 import { slotEl, noteEl, fmtTime } from './book.js';
 import { ITEMS } from '../game/items.js';
 import { STATION_NAMES } from '../game/building.js';
@@ -52,20 +53,21 @@ export function containerScreen(ui, target) {
       const grid = h('div', { class: 'grid' });
       src.slots.forEach((s, i) => {
         const el = slotEl(g, s);
-        if (s) tap(el, () => {
+        if (s) press(el, () => {
           const st = src.takeSlot(i);
           const rest = dst.addStack(st);
           if (rest) { src.slots[i] = rest; src.changed(); g.msg('Kein Platz mehr.'); }
           g.sound.play('ui_ablegen', { vol: 0.5 });
           if (src === p.inv && p.active >= 0 && p.inv.count(p.hotbar[p.active]) <= 0) { p.active = -1; g.refreshHeld(); }
           render();
-        });
+        }, () => openItemMenu(ui, el.getBoundingClientRect(), { inv: src, index: i, dst, dstLabel: src === p.inv ? 'Hineinlegen:' : 'Nehmen:', onDone: render }));
         grid.appendChild(el);
       });
       col.appendChild(h('div', { class: 'scroll', style: { flex: 1 } }, grid));
       return col;
     };
     paper.appendChild(h('div', { class: 'split' }, mk(p.inv, inv, 'Du', 'Alles ablegen'), mk(inv, p.inv, target.sp ? target.name : 'Inhalt', 'Alles nehmen')));
+    paper.appendChild(h('div', { class: 'sub', style: { fontSize: '11.5px', textAlign: 'center' } }, 'Antippen: ganzen Stapel umlagern · Lang drücken: Menge wählen, teilen'));
     paper.querySelectorAll('.scroll').forEach((e, i) => { e.scrollTop = sc[i] || 0; });
   };
   render();

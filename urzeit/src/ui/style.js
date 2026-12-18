@@ -217,6 +217,20 @@ export const CSS = `
 .slot.lock{opacity:.4}
 .slot.lock:after{content:'';position:absolute;inset:0;border-radius:7px;background:repeating-linear-gradient(45deg,transparent 0 6px,rgba(60,40,20,.12) 6px 8px)}
 .slot.miss .iic{filter:grayscale(1) opacity(.55)}
+.imenu-back{position:fixed;inset:0;pointer-events:auto;z-index:60}
+.imenu{position:fixed;width:min(290px,calc(100vw - 16px));max-height:calc(100% - 16px);overflow:auto;padding:10px 11px;display:flex;flex-direction:column;gap:7px;animation:fin .14s ease-out;box-shadow:0 8px 26px rgba(0,0,0,.6),inset 0 0 30px rgba(120,80,30,.25)}
+.imenu .ihead{display:flex;gap:9px;align-items:center}
+.imenu .ihead .slot{width:48px;flex:none}
+.imenu .ihead b{font:700 16px var(--serif);color:#3a2814;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imenu .ds{font:12.5px/1.35 var(--serif);color:var(--tinte2);max-height:3.9em;overflow:hidden}
+.imenu .irow{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.imenu .ilab{font:600 12px var(--sans);color:var(--tinte2);min-width:52px}
+.imenu .irow .pbtn{flex:1 1 auto}
+.imenu .irow .pbtn i{font-style:normal;font-weight:800}
+.imenu .istep{flex:0 0 32px!important;padding:0;font-size:17px}
+.imenu .irange{flex:1 1 80px;min-width:60px;accent-color:#8a6a2a;height:28px}
+.imenu .ival{min-width:28px;text-align:right;font:700 14px var(--sans);color:#3a2814}
+.hname{position:absolute;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;padding:4px 10px;border-radius:8px;background:rgba(20,14,8,.82);color:#f4ead4;font:600 13px var(--sans);pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.4);animation:fin .12s ease-out}
 .eq{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .eq .slot{background:rgba(60,40,20,.18)}
 .eq .slot .lab{position:absolute;bottom:2px;left:0;right:0;text-align:center;font:600 8.5px var(--sans);color:#6a5236;text-transform:uppercase;letter-spacing:.05em}

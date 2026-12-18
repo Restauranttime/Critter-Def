@@ -1,5 +1,6 @@
 // Das Feldbuch: Inventar, Herstellen, Baupläne, Werte, Tagebuch, Karte.
-import { h, icon, itemIcon, tap, clear } from './dom.js';
+import { h, icon, itemIcon, tap, press, clear } from './dom.js';
+import { openItemMenu } from './itemmenu.js';
 import { ITEMS, BLUEPRINTS, ITEM_BP, CAT } from '../game/items.js';
 import { STAT_INFO, EQUIP_SLOTS } from '../game/player.js';
 import { STATION_NAMES } from '../game/building.js';
@@ -99,7 +100,8 @@ export class Book {
       const s = p.equip[k];
       const el = slotEl(g, s, { sel: this.sel?.equip === k });
       el.appendChild(h('span', { class: 'lab' }, SLOT_LABEL[k]));
-      tap(el, () => { this.sel = s ? { equip: k } : null; this.render(true); });
+      press(el, () => { this.sel = s ? { equip: k } : null; this.render(true); },
+        s ? () => { const r = el.getBoundingClientRect(); this.sel = { equip: k }; this.render(true); openItemMenu(this.ui, r, { item: s, unequip: () => { g.unequip(k); this.sel = null; }, onDone: () => this.render(true) }); } : null);
       eq.appendChild(el);
     }
     const a = p.armor();
@@ -114,11 +116,16 @@ export class Book {
     p.inv.slots.forEach((s, i) => {
       const hk = s ? p.hotbar.indexOf(s.id) : -1;
       const el = slotEl(g, s, { sel: this.sel === i, hk: hk >= 0 && p.inv.firstIndex(s.id) === i ? String(hk + 1) : '' });
-      tap(el, () => {
+      press(el, () => {
         if (!s) { this.sel = null; this.render(true); return; }
         this.sel = this.sel === i ? null : i;
         this.render(true);
-      });
+      }, s ? () => {
+        // lang drücken: Name, Teilen, Menge, Ablegen
+        const r = el.getBoundingClientRect();
+        this.sel = i; this.render(true);
+        openItemMenu(this.ui, r, { inv: p.inv, index: i, drop: true, onDone: () => { if (!p.inv.slots[this.sel]) this.sel = null; this.render(true); } });
+      } : null);
       grid.appendChild(el);
     });
     left.appendChild(h('div', { class: 'scroll', style: { flex: 1 } }, grid));
@@ -136,7 +143,7 @@ export class Book {
     if (this.sel?.equip) { s = p.equip[this.sel.equip]; fromEquip = this.sel.equip; }
     else if (typeof this.sel === 'number') s = p.inv.slots[this.sel];
     if (!s) {
-      panel.append(h('h3', {}, p.name || 'Feldbuch'), h('div', { class: 'ds' }, 'Tippe einen Gegenstand an, um ihn zu benutzen, anzuziehen oder in die Schnellleiste zu legen.'));
+      panel.append(h('h3', {}, p.name || 'Feldbuch'), h('div', { class: 'ds' }, 'Tippe einen Gegenstand an, um ihn zu benutzen, anzuziehen oder in die Schnellleiste zu legen. Lang drücken: Name, Teilen und Ablegen.'));
       panel.appendChild(this.hotbarEditor(null));
       return panel;
     }

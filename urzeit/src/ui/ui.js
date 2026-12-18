@@ -1,5 +1,6 @@
 // Die Oberfläche: verbindet HUD, Feldbuch, Fenster und Menü mit dem Spiel.
 import { h } from './dom.js';
+import { closeItemMenu } from './itemmenu.js';
 import { injectCSS } from './style.js';
 import { HUD } from './hud.js';
 import { Book } from './book.js';
@@ -42,6 +43,7 @@ export class UI {
     return el;
   }
   popModal() {
+    closeItemMenu();
     const m = this.modals.pop();
     if (!m) return;
     m.wrap.remove();
