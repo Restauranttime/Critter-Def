@@ -15,6 +15,13 @@ const entry = path.resolve(here, arg('--entry', 'src/main.js'));
 const out = path.resolve(here, arg('--out', dev ? 'dist/urzeit-dev.html' : '../urzeit.html'));
 const shellFile = path.resolve(here, arg('--shell', 'src/shell.html'));
 
+// Ton-Rechner (Web Worker) extra bündeln und als Text ins Spiel geben
+const wres = await esbuild.build({
+  entryPoints: [path.resolve(here, 'src/audio/worker.js')],
+  bundle: true, format: 'iife', target: ['safari17', 'chrome120'], minify: true, write: false, legalComments: 'none', logLevel: 'warning',
+});
+const workerSrc = wres.outputFiles[0].text;
+
 const res = await esbuild.build({
   entryPoints: [entry],
   bundle: true,
@@ -23,7 +30,7 @@ const res = await esbuild.build({
   minify: !dev,
   write: false,
   legalComments: 'none',
-  define: { 'URZEIT_DEV': dev ? 'true' : 'false' },
+  define: { 'URZEIT_DEV': dev ? 'true' : 'false', 'URZEIT_AUDIO_WORKER': JSON.stringify(workerSrc) },
   logLevel: 'warning',
 });
 let js = res.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');

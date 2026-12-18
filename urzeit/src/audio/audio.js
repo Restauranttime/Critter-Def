@@ -17,6 +17,8 @@ import { AMB, Ambience } from './ambience.js';
 import { Music, INST, renderInst, samplesFor } from './music.js';
 import { makeIR, Rand } from './dsp.js';
 
+// Ton-Rechner als Text (von build.mjs eingesetzt; in Node/Tests ohne Build fehlt er → alles auf dem Haupt-Thread)
+const WORKER_SRC = typeof URZEIT_AUDIO_WORKER !== 'undefined' ? URZEIT_AUDIO_WORKER : null;
 const NOOP = { stop() {}, setPos() {}, setVol() {}, setRate() {}, playing: false };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 
@@ -39,8 +41,10 @@ export class Sound {
     this.budgetMs = 4;
     this.stats = { rendered: 0, renderMs: 0, bytes: 0, evicted: 0 };
     this.paused = false;
+    this.worker = null; this.workerOk = false; this.inflight = new Map(); this.failed = new Set();
     this._prewarmList();
     if (opts.context) this._init(opts.context);
+    else if (!opts.noWorker) this._startWorker();
   }
 
   // ---------- Start / iOS ----------
@@ -145,23 +149,69 @@ export class Sound {
     chs.forEach((c, i) => { if (b.copyToChannel) b.copyToChannel(c, i); else b.getChannelData(i).set(c); });
     return b;
   }
+  // ---------- Ton-Rechner im Hintergrund ----------
+  // Die Klänge werden in einem Web Worker berechnet (einzelne Laute brauchen 10–500 ms). Klappt das nicht
+  // (z. B. wegen Sicherheitsregeln der Seite), rechnet alles wie früher auf dem Haupt-Thread.
+  _startWorker() {
+    if (!WORKER_SRC || typeof Worker === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return;
+    try {
+      const url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = (e) => this._fromWorker(e.data);
+      w.onerror = (e) => { e?.preventDefault?.(); this._stopWorker('Fehler'); };
+      this.worker = w; this.workerT0 = performance.now();
+    } catch (e) { this.worker = null; }
+  }
+  _stopWorker(why) {
+    try { this.worker?.terminate(); } catch (e) { /* */ }
+    this.worker = null; this.workerOk = false; this.stats.workerOff = why || true;
+    for (const it of this.inflight.values()) this._enqueue(it.table, it.name, it.v, it.prio);
+    this.inflight.clear();
+  }
+  _fromWorker(m) {
+    if (!m) return;
+    if (m.ready) { this.workerOk = true; return; }
+    this.workerOk = true;
+    this.inflight.delete(m.k);
+    if (m.err) { this.failed.add(m.k); this.stats.workerErr = (this.stats.workerErr || 0) + 1; return; }
+    this.stats.rendered++; this.stats.renderMs += m.ms || 0;
+    if (m.o && !this.cache.has(m.k) && !this.raw.has(m.k)) this._store(m.k, m.o);
+  }
+
   // Liefert AudioBuffer; sync = sofort berechnen, sonst einreihen und null
   _buffer(table, name, v, sync, prio = 3) {
     const k = this._key(table, name, v);
     const b = this.cache.get(k); if (b) { this.cache.delete(k); this.cache.set(k, b); return b; }
     if (this.raw.has(k)) { if (!this.ctx) return null; const o = this.raw.get(k); this.raw.delete(k); this.stats.bytes -= this.sizes.get(k) || 0; return this._store(k, o); }
+    // Mit Hintergrund-Rechner nie auf dem Haupt-Thread rechnen: dringend einreihen, diesmal still bleiben
+    if (this.worker) { this._enqueue(table, name, v, Math.max(prio, sync ? 4 : prio)); return null; }
     if (!sync) { this._enqueue(table, name, v, prio); return null; }
     const o = this._render(table, name, v); if (!o) return null;
     return this._store(k, o);
   }
   _enqueue(table, name, v, prio = 1) {
     const k = this._key(table, name, v);
-    if (this.cache.has(k) || this.raw.has(k)) return;
+    if (this.cache.has(k) || this.raw.has(k) || this.inflight.has(k) || this.failed.has(k)) return;
     if (this.queued.has(k)) { if (prio > 1) { const it = this.queue.find((q) => q.k === k); if (it && it.prio < prio) { it.prio = prio; this.queue.sort((a, b) => b.prio - a.prio); } } return; }
     this.queued.add(k); this.queue.push({ k, table, name, v, prio });
     if (prio > 1) this.queue.sort((a, b) => b.prio - a.prio);
   }
   _work(budgetMs) {
+    if (this.worker) {
+      // meldet sich der Rechner nicht, doch lieber selbst rechnen
+      if (!this.workerOk && performance.now() - this.workerT0 > 6000) this._stopWorker('keine Antwort');
+      else {
+        while (this.queue.length && this.inflight.size < 2) {
+          const it = this.queue[0];
+          if (it.prio <= 1 && this.stats.bytes > this.memBudget * 0.85) break;
+          this.queue.shift(); this.queued.delete(it.k);
+          if (this.cache.has(it.k) || this.raw.has(it.k) || this.inflight.has(it.k)) continue;
+          this.inflight.set(it.k, it);
+          try { this.worker.postMessage({ k: it.k, table: it.table, name: it.name, v: it.v }); } catch (e) { this._stopWorker('post'); break; }
+        }
+        return;
+      }
+    }
     const t0 = performance.now();
     while (this.queue.length && performance.now() - t0 < budgetMs) {
       const it = this.queue[0];
@@ -198,7 +248,7 @@ export class Sound {
   // Alles (oder eine Auswahl) vorberechnen, z. B. während eines Ladebildschirms. onProgress(0..1)
   async preload(onProgress, sliceMs = 30) {
     const total = this.queue.length || 1;
-    while (this.queue.length) { this._work(sliceMs); onProgress?.(1 - this.queue.length / total); await new Promise((r) => setTimeout(r, 0)); }
+    while (this.queue.length || this.inflight.size) { this._work(sliceMs); onProgress?.(1 - this.queue.length / total); await new Promise((r) => setTimeout(r, 0)); }
     onProgress?.(1);
   }
   // Rechenbudget pro update() (ms) für die Vorberechnung im Hintergrund

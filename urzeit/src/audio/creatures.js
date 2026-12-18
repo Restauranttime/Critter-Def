@@ -88,6 +88,18 @@ const P = {
     rough: 0.45, roughHz: 30, rasp: 0.5, jitter: 0.04, sub: 0.3, chest: [160, 1.5, 4], drive: 2.0, snap: 'jaw', hiss: [3500, 0.8],
     roarMul: 1.5, painMul: 2.6, deathMul: 1.2,
   },
+  dodo: {
+    rate: 32000, ref: 5, f0: 260, tilt: 3200, size: 0.6, breathF: 1800, babyMul: 2.4,
+    fC: [[600, 180, 0], [1400, 260, -6], [2600, 380, -12]], fO: [[800, 200, 0], [1700, 300, -3], [2900, 400, -9]],
+    rough: 0.25, roughHz: 45, rasp: 0.15, jitter: 0.04, sub: 0.15, drive: 1.5, snap: 'beak',
+    rufSyl: 2, rufDur: 0.7, rufOpen: 0.5, painMul: 1.6,
+  },
+  proto: {
+    rate: 32000, ref: 7, f0: 150, tilt: 1800, size: 0.85, breathF: 1100, babyMul: 3,
+    fC: [[380, 120, 0], [1000, 200, -5], [2200, 300, -11]], fO: [[520, 150, 0], [1250, 220, -2], [2500, 320, -8]],
+    rough: 0.35, roughHz: 24, rasp: 0.3, jitter: 0.03, sub: 0.2, chest: [180, 1.5, 3], drive: 1.7, snap: 'beakBig',
+    snort: true, rufSyl: 2, rufShape: 'grunt', rufDur: 0.9, rufOpen: 0.3,
+  },
   fisch: { rate: 32000, ref: 3, f0: 400, tilt: 4000, size: 0.3, breathF: 2000, fC: [[800, 200, 0]], fO: [[800, 200, 0]] },
 };
 export const CREATURE_REF = Object.fromEntries(Object.entries(P).map(([k, v]) => [k, v.ref]));

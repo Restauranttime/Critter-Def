@@ -233,8 +233,10 @@ export class Game {
   // Ausrüstung / Hand
   // ======================================================================
   refreshEquipment() {
+    // Die Figur erwartet englische Platznamen (head, chest, hands, legs, feet)
+    const SLOT = { kopf: 'head', brust: 'chest', haende: 'hands', beine: 'legs', fuesse: 'feet' };
     const eq = {};
-    for (const s of EQUIP_SLOTS) eq[s] = this.player.equip[s]?.id || null;
+    for (const s of EQUIP_SLOTS) eq[SLOT[s]] = this.player.equip[s]?.id || null;
     this.avatar.setEquipment?.(eq);
     this.refreshHeld();
   }

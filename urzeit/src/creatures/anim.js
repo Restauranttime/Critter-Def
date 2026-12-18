@@ -301,9 +301,9 @@ export class Animator {
     const duty = this.duty;
     const bobA = this.hipH * lerp(c.bobWalk ?? 0.018, c.bobRun ?? -0.035, run) * mv * P.gait;
     const bob = this.quad ? bobA * 0.6 * Math.cos(two * 2 * (ph - duty * 0.5)) : bobA * Math.cos(two * 2 * (ph - duty * 0.5));
-    const sway = this.quad ? 0 : -this.hipH * 0.025 * (1 - run) * mv * Math.cos(two * (ph - duty * 0.5)) * P.gait;
+    const sway = this.quad ? 0 : -this.hipH * 0.025 * (c.waddle ?? 1) * (1 - run) * mv * Math.cos(two * (ph - duty * 0.5)) * P.gait;
     const yawOsc = (this.quad ? 0.03 : 0.07) * Math.sin(two * ph) * mv * P.gait * (1 - 0.5 * run);
-    const rollOsc = (this.quad ? 0.015 : 0.03) * Math.sin(two * ph) * mv * P.gait;
+    const rollOsc = (this.quad ? 0.015 : 0.03) * (c.waddle ?? 1) * Math.sin(two * ph) * mv * P.gait;
     const pitchOsc = this.quad ? 0.012 * Math.sin(two * 2 * ph) * mv * (1 + run * 2) * P.gait : 0;
     const bank = clamp(this.turn * this.speed * 0.025, -0.25, 0.25) * (1 - side);
     const groundY = lerp(gH, minH, 0.5) * (1 - side) + (side > 0 ? this._groundL(0, this.rest[pv].z) * side : 0);

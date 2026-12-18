@@ -289,7 +289,9 @@ export class Creatures {
     const out = [];
     const take = (id, f) => {
       if (!c.drops[id]) return;
-      let n = Math.max(0, Math.round((0.6 + Math.random() * 0.8) * f * power * (c.S.size >= 4 ? 2 : 1)));
+      // zufällig runden: auch kleine Faktoren (bloße Hände) bringen im Mittel ihren Anteil
+      const x = (0.6 + Math.random() * 0.8) * f * power * (c.S.size >= 4 ? 2 : 1);
+      let n = Math.max(0, Math.floor(x + Math.random()));
       n = Math.min(n, c.drops[id]);
       if (n > 0) { c.drops[id] -= n; out.push({ id, n }); }
     };
