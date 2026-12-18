@@ -152,6 +152,9 @@ function installFogChunks() {
       vec2 shc = vDirectionalShadowCoord[ i ].xy / vDirectionalShadowCoord[ i ].w;
       vec2 she = min( shc, 1.0 - shc );
       shv = mix( 1.0, shv, smoothstep( 0.0, 0.1, min( she.x, she.y ) ) );
+      #ifdef VEG_SUN_SHADOW
+      atmSunShadow = min( atmSunShadow, shv );
+      #endif
       directLight.color *= ( directLight.visible && receiveShadow ) ? shv : 1.0;
     }`);
   }

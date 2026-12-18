@@ -1,6 +1,7 @@
 // Hilfen: aus Rohnetzen (pos/idx) BufferGeometry mit Normalen, Hautgewichten, UV und Farben bauen.
 import * as THREE from 'three';
 import { skinAttributes, normalsFromShape } from './body.js';
+import { decimate } from './sdf.js';
 
 // UV zuweisen, Ecken an der Naht (u springt) verdoppeln. uvFn(x,y,z,out) → out=[u,v]
 export function withUV(pos, idx, uvFn, wrap = true) {
@@ -98,3 +99,50 @@ export function subsetIndex(geo, keep) {
   for (let f = 0; f < I.length; f += 3) if (keep(I[f], I[f + 1], I[f + 2], f / 3)) out.push(I[f], I[f + 1], I[f + 2]);
   return new Uint32Array(out);
 }
+
+// Vereinfachen einer Haut-Geometrie für LOD (Attribute von der nächsten alten Ecke übernehmen)
+export function simplifySkinned(g, target, hasMorph = false) {
+  const pos = g.attributes.position.array, idx = g.index.array;
+  const d = decimate(pos, idx, target, {});
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
+  // nächste Ecke suchen (Raster)
+  const map = nearestMap(pos, d.pos);
+  for (const name of Object.keys(g.attributes)) {
+    if (name === 'position') continue;
+    const a = g.attributes[name];
+    const arr = new a.array.constructor(map.length * a.itemSize);
+    for (let i = 0; i < map.length; i++) for (let k = 0; k < a.itemSize; k++) arr[i * a.itemSize + k] = a.array[map[i] * a.itemSize + k];
+    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+  }
+  out.setIndex(new THREE.BufferAttribute(d.idx, 1));
+  if (hasMorph && g.morphAttributes.position) {
+    const a = g.morphAttributes.position[0];
+    const arr = new Float32Array(map.length * 3);
+    for (let i = 0; i < map.length; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.array[map[i] * 3 + k];
+    out.morphAttributes.position = [new THREE.BufferAttribute(arr, 3)];
+    out.morphTargetsRelative = true;
+  }
+  return out;
+}
+function nearestMap(src, dst) {
+  const cell = 0.02;
+  const grid = new Map();
+  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
+  for (let i = 0; i < src.length / 3; i++) { const k = key(src[i * 3], src[i * 3 + 1], src[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
+  const out = new Int32Array(dst.length / 3);
+  for (let j = 0; j < dst.length / 3; j++) {
+    const x = dst[j * 3], y = dst[j * 3 + 1], z = dst[j * 3 + 2];
+    let best = 0, bd = 1e9;
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    for (let r = 0; r < 3 && bd === 1e9; r++) {
+      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) {
+        const l = grid.get(`${cx + a},${cy + b},${cz + c}`); if (!l) continue;
+        for (const i of l) { const d = (src[i * 3] - x) ** 2 + (src[i * 3 + 1] - y) ** 2 + (src[i * 3 + 2] - z) ** 2; if (d < bd) { bd = d; best = i; } }
+      }
+    }
+    out[j] = best;
+  }
+  return out;
+}
+

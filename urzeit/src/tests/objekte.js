@@ -6,6 +6,10 @@ import { createStructureModel, STRUCTURE_INFO, MATERIALS, PARTS, FURNITURE, stru
 import { texTimes } from '../game/models/textures.js';
 import { setModelEnvMap, mat } from '../game/models/materials.js';
 import { makeCanvas } from '../game/models/util.js';
+import { createItemModel, ITEM_VIEW, itemTriangles } from '../game/models/items.js';
+import { createProp, PROP_IDS } from '../game/models/props.js';
+import { buildIcons, iconURL, ICON_IDS } from '../ui/icons.js';
+import { ITEMS } from '../game/items.js';
 
 const P = new URLSearchParams(location.search);
 const view = P.get('view') || 'haus';
@@ -122,6 +126,45 @@ if (view === 'haus') {
     if (f === 'wandfackel') { const w = add(S('stein_wand'), -9 + (i % 7) * 3, 0, -2 + Math.floor(i / 7) * 4 - 0.125); w.scale.set(0.25, 1, 1); }
   });
   camPos = [0, 5.5, -11]; camLook = [0, 0.6, 0.6];
+}
+
+// Gegenstände: waffen (gehaltene, aufrecht), items (Bodenmodelle), ruestung (Kleidung+Sättel), props
+const itemsOf = (f) => Object.keys(ITEMS).filter(f);
+if (view === 'waffen' || view === 'items' || view === 'ruestung') {
+  const ids = view === 'waffen' ? Object.keys(ITEM_VIEW) : view === 'ruestung' ? itemsOf((id) => /^(stoff|fell|pelz|metall)_(kopf|brust|haende|beine|fuesse)$|^sattel_/.test(id))
+    : itemsOf((id) => !ITEM_VIEW[id] && !STRUCTURE_INFO[id] && !/^(stoff|fell|pelz|metall)_|^sattel_/.test(id));
+  const cols = view === 'waffen' ? 8 : view === 'ruestung' ? 8 : 9, dx = view === 'ruestung' ? 1.4 : view === 'waffen' ? 0.6 : 0.5;
+  ids.forEach((id, i) => {
+    const o = createItemModel(id);
+    const x = ((i % cols) - (cols - 1) / 2) * dx, z = Math.floor(i / cols) * dx * (view === 'waffen' ? 2.2 : 1.1);
+    o.position.set(-x, view === 'waffen' ? 0.15 : 0, z);
+    if (view === 'ruestung' && id.startsWith('sattel_')) { const b = new THREE.Box3().setFromObject(o); const s = 1.2 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z); o.scale.setScalar(Math.min(1, s)); }
+    scene.add(o);
+    if (P.get('stats') === '1') stats[id] = itemTriangles(id);
+    if (o.userData.update) updaters.push(o.userData.update);
+  });
+  const rows = Math.ceil(ids.length / cols), dz = rows * dx * (view === 'waffen' ? 2.2 : 1.1);
+  camPos = [0, dz * 0.9 + 1, -dz * 0.7 - 1.2]; camLook = [0, 0.1, dz * 0.4];
+} else if (view === 'props') {
+  PROP_IDS.forEach((id, i) => {
+    const o = createProp(id);
+    const x = ((i % 5) - 2) * 5, z = Math.floor(i / 5) * 6;
+    o.position.set(-x, id === 'zeitriss' ? 2.5 : 0, z);
+    scene.add(o);
+    if (o.userData.update) updaters.push(o.userData.update);
+  });
+  camPos = [0, 9, -13]; camLook = [0, 0.8, 4];
+}
+if (P.get('icons') === '1') {
+  const t0i = performance.now();
+  buildIcons(renderer, (f) => { document.title = 'icons ' + Math.round(f * 100); }).then(() => {
+    const ms = performance.now() - t0i;
+    console.log('ICONS ' + ICON_IDS.length + ' in ' + Math.round(ms) + ' ms (build ' + Math.round(buildIcons.time || 0) + ')');
+    const box = document.createElement('div');
+    box.style.cssText = 'position:fixed;inset:0;overflow:auto;background:#d9c9a3;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;padding:4px;z-index:9';
+    for (const id of ICON_IDS) { const im = document.createElement('img'); im.src = iconURL(id) || ''; im.title = id; im.style.cssText = 'width:72px;height:72px;background:rgba(255,255,255,0.12);border-radius:6px'; box.appendChild(im); }
+    document.body.appendChild(box);
+  });
 }
 
 if (view === 'tex') {

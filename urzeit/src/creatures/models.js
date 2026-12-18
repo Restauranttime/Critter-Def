@@ -8,21 +8,21 @@ import { makeUniforms, createSkinMaterial, createCardMaterial } from './parts/ma
 import { getDetailTexture, getCardAtlas, makePatternTexture } from './parts/textures.js';
 import { mulberry32 } from '../core/noise.js';
 import { createFish } from './parts/fish.js';
-import { buildSaddle } from './parts/saddle.js';
+import { buildSaddle, mountBoneOf } from './parts/saddle.js';
 import hypsi from './parts/hypsi.js';
 import raptor from './parts/raptor.js';
-// import trike from './parts/trike.js';
-// import stego from './parts/stego.js';
-// import brachio from './parts/brachio.js';
-// import parasaur from './parts/parasaur.js';
+import trike from './parts/trike.js';
+import stego from './parts/stego.js';
+import brachio from './parts/brachio.js';
+import parasaur from './parts/parasaur.js';
 import rex from './parts/rex.js';
-// import ptera from './parts/ptera.js';
-// import spino from './parts/spino.js';
-// import anky from './parts/anky.js';
-// import mammut from './parts/mammut.js';
-// import smilodon from './parts/smilodon.js';
+import ptera from './parts/ptera.js';
+import spino from './parts/spino.js';
+import anky from './parts/anky.js';
+import mammut from './parts/mammut.js';
+import smilodon from './parts/smilodon.js';
 
-const SPECIES = { hypsi, raptor, rex };
+const SPECIES = { hypsi, raptor, trike, stego, brachio, parasaur, rex, ptera, spino, anky, mammut, smilodon };
 export const SPECIES_LIST = [...Object.keys(SPECIES), 'fisch'];
 export const BOSS_SCALE = { narbenkoenig: 1.7, frostriese: 1.8 };
 
@@ -160,8 +160,9 @@ export function createCreature(id, opts = {}) {
   const bite = d.info.bite ? new THREE.Vector3(d.info.bite[0], d.info.bite[1], -d.info.bite[2]) : new THREE.Vector3(0, bb.max.y * 0.7, bb.min.z);
   const eyeP = d.info.eyePos ? d.info.eyePos[1] : bb.max.y * 0.85;
   const mountPoint = new THREE.Object3D();
-  mountPoint.position.copy(mount).sub(new THREE.Vector3(...d.bones[S.mountBone ? d.bones.findIndex((b) => b.name === S.mountBone) : d.axial.pelvis].pos));
-  bones[S.mountBone ? d.bones.findIndex((b) => b.name === S.mountBone) : d.axial.pelvis].add(mountPoint);
+  const mb = mountBoneOf(d);
+  mountPoint.position.copy(mount).sub(new THREE.Vector3(...d.bones[mb].pos));
+  bones[mb].add(mountPoint);
   const biteObj = new THREE.Object3D();
   biteObj.position.copy(bite).sub(new THREE.Vector3(...d.bones[d.roles.head].pos));
   head.add(biteObj);
@@ -193,6 +194,7 @@ export function createCreature(id, opts = {}) {
     },
     dispose() {
       skinMat.dispose(); cardMat?.dispose(); skeleton.dispose();
+      root.traverse((o) => { if (o.userData.tiereOwn) { o.geometry?.dispose(); o.material?.dispose(); } });
       root.removeFromParent();
     },
   };

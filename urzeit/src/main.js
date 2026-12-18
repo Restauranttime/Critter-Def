@@ -38,7 +38,7 @@ async function main() {
   const app = { world, engine, stage, mods, settings, input, sound: mods.sound || null, camMode: { type: 'fly' }, game: null };
   const ui = new UI({ input, settings, app });
   app.ui = ui;
-  if (mods.buildIcons) { bootProgress(0.9, 'Zeichne Symbole …'); try { await mods.buildIcons(engine.renderer); } catch (e) { console.warn('Symbole', e); } }
+  if (mods.buildIcons) { bootProgress(0.9, 'Zeichne Symbole …'); try { await mods.buildIcons(engine.renderer, (f) => bootProgress(0.9 + 0.1 * (typeof f === 'number' ? f : 0), 'Zeichne Symbole …')); } catch (e) { console.warn('Symbole', e); } }
 
   // Ton erst nach dem ersten Antippen (iOS)
   let unlocked = false;
@@ -88,6 +88,12 @@ async function main() {
     ld.className = 'loading'; ld.textContent = save ? 'Lade deine Welt …' : 'Du strandest …';
     ui.root.appendChild(ld);
     await new Promise((r) => setTimeout(r, 30));
+    // Tiermodelle vorab erzeugen (sonst ruckelt es, wenn eine Art zum ersten Mal auftaucht)
+    if (mods.prewarmCreatures) {
+      const base = ld.textContent;
+      try { await mods.prewarmCreatures(undefined, (f) => { ld.textContent = `${base}  ${Math.round(f * 100)} %`; }); } catch (e) { console.warn('Tiere vorbereiten', e); }
+      ld.textContent = base;
+    }
     const game = new Game({ engine, world, input, mods, settings, ui });
     let avatar = null;
     if (app.preview && !save) { avatar = app.preview; app.hidePreviewAvatar(); }
@@ -100,6 +106,11 @@ async function main() {
     app.sound?.setBudget?.(4);
     app.sound?.setMusic?.('ruhe', { immediate: true });
     if (!save) game.save();
+    // Im Hintergrund: Bosse und häufige Kleidung vorbereiten
+    setTimeout(() => {
+      try { game.avatar.wardrobe?.prewarm?.(['stoff_kopf', 'stoff_brust', 'stoff_haende', 'stoff_beine', 'stoff_fuesse', 'fell_kopf', 'fell_brust', 'fell_haende', 'fell_beine', 'fell_fuesse']); } catch { /* */ }
+      if (mods.prepareSpecies) { let k = 0; const bs = [['rex', 'narbenkoenig'], ['mammut', 'frostriese']]; const step = () => { const b = bs[k++]; if (!b) return; try { mods.prepareSpecies(b[0], b[1]); } catch { /* */ } setTimeout(step, 4000); }; setTimeout(step, 8000); }
+    }, 3000);
     ld.style.transition = 'opacity .8s'; ld.style.opacity = 0; setTimeout(() => ld.remove(), 900);
     window.__urzeit.game = game;
   }
@@ -154,7 +165,7 @@ async function main() {
     if (cam.position.y < minY) cam.position.y = minY;
     lookCur.lerp(lookTarget, k);
     cam.lookAt(lookCur);
-    stage.update(dt, { time, camera: cam, weather: { cloud: 0.35, rain: 0, fog: 0.05 }, underwater: false, inCave: false });
+    stage.update(dt, { time, camera: cam, weather: { cloud: 0.3, rain: 0, fog: 0 }, underwater: false, inCave: false });
     if (app.sound) {
       cam.getWorldDirection(_v);
       app.sound.setListener(cam.position, Math.atan2(-_v.x, -_v.z));

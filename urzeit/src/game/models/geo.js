@@ -311,7 +311,7 @@ export class Geo {
   // Unregelmäßiger Stein (Ikosaeder, verschoben, kantig). size [x,y,z], UV über dominante Achse je Dreieck
   rock(key, sx, sy, sz, opt = {}) {
     const seed = opt.seed || 1, R = rng(seed);
-    const ico = new THREE.IcosahedronGeometry(1, opt.detail ?? 1).toNonIndexed();
+    const ico = new THREE.IcosahedronGeometry(1, opt.detail ?? 1);
     const pos = ico.attributes.position;
     const amp = opt.amp ?? 0.22;
     const ox = R() * 200, oy = R() * 200;

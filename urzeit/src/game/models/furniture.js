@@ -328,7 +328,7 @@ function chest(g, W, Hb, D, _d, seed, big) {
     const arc = (rr) => { const pts = []; for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI; pts.push([Math.cos(a) * rr, top + Math.sin(a) * rr * sq]); } return pts; };
     for (const s of [-1, 1]) g.prism('timber', arc(r), 'x', s * (hw + 0.02) - 0.012, s * (hw + 0.02) + 0.012, T({ grain: 'z' }));
     for (const x of [-0.62, 0, 0.62]) {
-      g.tube('iron', arc(r + 0.006).map(([z, y]) => [x * hw, y, z]), [0.006, 0.03], 4, { tint: 0xffffff, up: [1, 0, 0] });
+      g.tube('iron', arc(r + 0.006).map(([z, y]) => [x * hw, y, z]), () => [0.006, 0.03], 4, { tint: 0xffffff, up: [1, 0, 0] });
       sb('iron', x * hw - 0.03, 0.04, -hd - 0.015, x * hw + 0.03, top, -hd - 0.023, { tint: 0xffffff });
       sb('iron', x * hw - 0.03, 0.04, hd + 0.015, x * hw + 0.03, top, hd + 0.023, { tint: 0xffffff });
     }

@@ -33,15 +33,20 @@ export class Engine {
     this.paused = false;
     this.fps = 60;
     this._last = 0;
+    // Dynamische Auflösung: bei Rucklern weniger Pixel, wenn wieder Luft ist, mehr (mit Sperrzeit gegen Pendeln)
+    this.dyn = { scale: 1, acc: 0, n: 0, block: 0, enabled: true };
     this.resize();
     window.addEventListener('resize', () => this.resize());
     window.visualViewport?.addEventListener('resize', () => this.resize());
   }
 
+  pixelRatio() { return Math.max(1, Math.min(window.devicePixelRatio || 1, this.q.dpr) * this.dyn.scale); }
+
   setQuality(name) {
     this.qualityName = name;
     this.q = QUALITY[name] || QUALITY.hoch;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.q.dpr));
+    this.dyn.scale = 1; this.dyn.block = 0;
+    this.renderer.setPixelRatio(this.pixelRatio());
     this.resize();
     for (const fn of this.onQuality || []) fn(this.q, name);
   }
@@ -58,6 +63,24 @@ export class Engine {
     for (const fn of this.onResize || []) fn(w, h);
   }
 
+  dynRes(dt) {
+    const d = this.dyn;
+    if (!d.enabled || this.paused || document.hidden) { d.acc = 0; d.n = 0; return; }
+    d.acc += dt; d.n++;
+    if (d.block > 0) d.block -= dt;
+    if (d.acc < 3) return;
+    const fps = d.n / d.acc; d.acc = 0; d.n = 0;
+    let s = d.scale;
+    if (fps < 44 && s > 0.6) { s = Math.max(0.6, s - 0.1); d.block = d.raised ? 40 : 8; d.raised = false; }
+    else if (fps > 57 && s < 1 && d.block <= 0) { s = Math.min(1, s + 0.05); d.raised = true; }
+    else d.raised = false;
+    if (s !== d.scale) {
+      const before = this.pixelRatio();
+      d.scale = s;
+      if (this.pixelRatio() !== before) { this.renderer.setPixelRatio(this.pixelRatio()); this.resize(); }
+    }
+  }
+
   add(fn) { this.updaters.push(fn); return fn; }
   remove(fn) { const i = this.updaters.indexOf(fn); if (i >= 0) this.updaters.splice(i, 1); }
 
@@ -70,6 +93,7 @@ export class Engine {
       if (dt > 0.1) dt = 0.1;
       if (dt <= 0) return;
       this.fps = this.fps * 0.95 + (1 / dt) * 0.05;
+      this.dynRes(dt);
       this.time += dt;
       this.frame++;
       for (const fn of this.updaters) fn(this.paused ? 0 : dt, this.time, dt);

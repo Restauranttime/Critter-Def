@@ -194,7 +194,7 @@ export function buildEyeParts(P, skel, look) {
 let _eyeGeo = null;
 export function eyeGeometry() {
   if (_eyeGeo) return _eyeGeo;
-  const g = new THREE.SphereGeometry(1, 20, 16);
+  const g = new THREE.SphereGeometry(1, 16, 12);
   g.rotateX(-Math.PI / 2); // Pol nach −Z? (SphereGeometry Pol an +Y) → nach −Z drehen
   const p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) {

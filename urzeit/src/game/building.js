@@ -149,6 +149,7 @@ export class Building {
     this.stopGhost();
     this.ghostId = id;
     this.ghost = this.makeModel(id);
+    this.ghost.userData.setLit?.(false);
     const mat = new THREE.MeshBasicMaterial({ color: 0x66ff88, transparent: true, opacity: 0.38, depthWrite: false });
     this.ghost.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; o.renderOrder = 5; } });
     this.ghostMat = mat;
@@ -306,6 +307,7 @@ export class Building {
       const L = LIGHT[s.piece];
       if (!L) continue;
       const on = s.piece === 'wandfackel' ? ctx.dark : s.lit;
+      if (s.piece === 'wandfackel' && s._flame !== on) { s._flame = on; s.obj.userData.setLit?.(on); }
       if (!on) continue;
       lit.push([Math.hypot(s.x - ctx.px, s.z - ctx.pz), s, L]);
     }

@@ -96,7 +96,9 @@ export async function generateWorld(seed = 1912, onProgress = () => {}) {
   const water = new Float32Array(N * N).fill(-1e4);
   const riverDist = new Float32Array(N * N).fill(1e4); // Abstand zur nächsten Flussmitte (für Uferbewuchs)
   const rivers = [];
-  for (const R of RIVERS) rivers.push(carveRiver(h, water, riverDist, R, nz[14]));
+  // Seehöhe vor den Flüssen festlegen: ein Fluss, der in einem See entspringt, liegt nie über dem Seespiegel
+  for (const L of LAKES) L.level = hGet(h, L.x, L.z) - 5.2;
+  for (const R of RIVERS) rivers.push(carveRiver(h, water, riverDist, R, nz[14], LAKES));
   for (const L of LAKES) carveLake(h, water, L);
   flatten(h, PLATEAU.x, PLATEAU.z, PLATEAU.r, null, 0.85);
 
@@ -284,7 +286,7 @@ function hGet(h, x, z) {
   return h[k] * (1 - u) * (1 - v) + h[k + 1] * u * (1 - v) + h[k + N] * (1 - u) * v + h[k + N + 1] * u * v;
 }
 
-function carveRiver(h, water, riverDist, R, nzw) {
+function carveRiver(h, water, riverDist, R, nzw, lakes = []) {
   // Kontrollpunkte leicht mäandern lassen, dann dicht abtasten (alle ~4 m)
   const ctrl = R.pts.map(([x, z], i) => (i === 0 || i === R.pts.length - 1) ? [x, z] : [x + 60 * nzw(x / 300, z / 300), z + 60 * nzw(z / 300 + 7, x / 300)]);
   let pts = catmull(ctrl, 24);
@@ -319,6 +321,8 @@ function carveRiver(h, water, riverDist, R, nzw) {
   for (let i = 0; i < n; i++) {
     const g = hGet(h, pts[i][0], pts[i][1]);
     run = Math.min(run, g - 1.0);
+    // durch einen See: danach nie höher als dessen Spiegel
+    for (const L of lakes) if (Math.hypot(pts[i][0] - L.x, pts[i][1] - L.z) < L.r * 0.9) run = Math.min(run, L.level - 0.05);
     // sanft ausgleichen: Fluss soll nicht zu steil werden, außer an Wasserfällen
     surf[i] = run;
   }
@@ -334,6 +338,9 @@ function carveRiver(h, water, riverDist, R, nzw) {
   }
   // Einschneiden
   const VAL = 46;
+  // Zwei Durchgänge: erst Tal + Uferwall, dann das Flussbett noch einmal, damit der Uferwall eines
+  // Abschnitts das Bett des Nachbarabschnitts (in Kurven) nicht wieder auffüllt.
+  for (let pass = 0; pass < 2; pass++)
   for (let s = 0; s < n - 1; s++) {
     const A = out.pts[s], B = out.pts[s + 1];
     const minX = Math.min(A.x, B.x) - (A.w + VAL + 4), maxX = Math.max(A.x, B.x) + (A.w + VAL + 4);
@@ -351,6 +358,10 @@ function carveRiver(h, water, riverDist, R, nzw) {
         const k = j * N + i;
         const W = lerp(A.w, B.w, t), y = lerp(A.y, B.y, t), dep = lerp(A.d, B.d, t);
         if (d > W + VAL) continue;
+        if (pass === 1) {
+          if (d < W) { const tb = y - dep * (1 - (d / W) * (d / W)) - 0.15; if (tb < h[k]) h[k] = tb; }
+          continue;
+        }
         if (d < riverDist[k]) riverDist[k] = d;
         let target;
         if (d < W) target = y - dep * (1 - (d / W) * (d / W)) - 0.15;
@@ -366,8 +377,7 @@ function carveRiver(h, water, riverDist, R, nzw) {
 }
 
 function carveLake(h, water, L) {
-  const level = hGet(h, L.x, L.z) - 2.5;
-  L.level = level;
+  const level = L.level;
   const reach = L.r + 60;
   const i0 = clamp(Math.floor((L.x - reach + HALF) / CELL), 0, N - 1), i1 = clamp(Math.ceil((L.x + reach + HALF) / CELL), 0, N - 1);
   const j0 = clamp(Math.floor((L.z - reach + HALF) / CELL), 0, N - 1), j1 = clamp(Math.ceil((L.z + reach + HALF) / CELL), 0, N - 1);
@@ -384,7 +394,7 @@ function carveLake(h, water, L) {
       else target = level + 0.3 + Math.pow(d - rr, 1.2) * 0.38;
       if (target < h[k]) h[k] = target;
       if (d >= rr && d < rr + 6 && h[k] < level + 0.3) h[k] = level + 0.3;
-      if (d < rr + 1) water[k] = Math.max(water[k], level);
+      if (d < rr + 1) water[k] = level;
     }
   }
 }

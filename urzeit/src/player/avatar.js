@@ -6,8 +6,7 @@ import { proportions, buildSkeleton, B, NB, clamp } from './avatar/skeleton.js';
 import { buildShape, meshBody } from './avatar/body.js';
 import { buildEyeParts, eyeGeometry, irisTexture, lashTexture, paintFace, headUVFn, skinRGB, EYE_MID } from './avatar/face.js';
 import { patchSkin, makeEyeMaterial, skinDetailNormal } from './avatar/materials.js';
-import { skinnedGeometry, mergeGeos } from './avatar/geo.js';
-import { decimate } from './avatar/sdf.js';
+import { skinnedGeometry, mergeGeos, simplifySkinned } from './avatar/geo.js';
 import { buildHair, hairMaterial } from './avatar/hair.js';
 import { Wardrobe } from './avatar/armor.js';
 import { Animator, ATTACKS, gripFrame } from './avatar/anim.js';
@@ -76,6 +75,7 @@ class Avatar {
     if (this.bones) this.root.remove(this.bones[0]);
     for (const m of this._meshes || []) { this.root.remove(m); m.geometry.dispose(); }
     this._meshes = [];
+    this._lodGeo = null;
     this.bones = skel.bones;
     this.root.add(this.bones[0]);
     this.skeleton = new THREE.Skeleton(this.bones, skel.inv.map((m) => m.clone()));
@@ -99,6 +99,7 @@ class Avatar {
     this.wardrobe.apply(this.equipment);
     this.anim.onRebuild();
     for (const fp of this._fpRigs) fp.rebuild();
+    if (this.lod) { this.lod = 0; this.setLod(1); }
   }
 
   _skinned(geo, mat, name, opts = {}) {
@@ -242,11 +243,12 @@ class Avatar {
     return this;
   }
 
+  // kind: 'einhand'|'zweihand'|'speer'|'bogen'|'schusswaffe'|'fackel'|'wurf' (fehlt er, wird er aus der Gegenstands-ID geraten)
   setHeld(obj, kind = null) {
-    if (this.held && this.held.parent === this.handR) this.handR.remove(this.held);
+    if (this.held) this.held.parent?.remove(this.held);
     this.held = obj || null;
-    this.heldKind = obj ? (kind || 'einhand') : null;
-    if (obj) this.handR.add(obj);
+    this.heldKind = obj ? (kind || heldKindOf(obj)) : null;
+    if (obj) (this.heldKind === 'bogen' ? this.handL : this.handR).add(obj);
     this.anim.setHeld(this.heldKind, obj);
     return this;
   }
@@ -304,6 +306,19 @@ class Avatar {
   }
 }
 
+// Haltungsart aus der Gegenstands-ID (userData.id / userData.itemId / name) raten
+const KIND_OF_ID = {
+  steinaxt: 'einhand', metallaxt: 'einhand', steinpicke: 'einhand', metallpicke: 'einhand', machete: 'einhand', sichel: 'einhand',
+  keule: 'zweihand', speer: 'speer', bogen: 'bogen', armbrust: 'schusswaffe', revolver: 'schusswaffe', gewehr: 'schusswaffe',
+  fackel: 'fackel', schleuder: 'wurf', stein: 'wurf', fernglas: 'einhand', holzschild: 'einhand',
+};
+export function heldKindOf(obj) {
+  const u = obj?.userData || {};
+  if (u.holdKind) return u.holdKind;
+  const id = u.id || u.itemId || obj?.name || '';
+  return KIND_OF_ID[id] || 'einhand';
+}
+
 // Körper-UV (für feine Hautporen): einfache Ebenen-Projektion je Hauptachse
 function bodyUV(s) {
   return (x, y, z, out) => {
@@ -323,52 +338,6 @@ function lidNormals(pos, lid, parts) {
     n[i] = x / l; n[i + 1] = y / l; n[i + 2] = z / l;
   }
   return n;
-}
-
-// Vereinfachen einer Haut-Geometrie für LOD (Attribute von der nächsten alten Ecke übernehmen)
-export function simplifySkinned(g, target, hasMorph = false) {
-  const pos = g.attributes.position.array, idx = g.index.array;
-  const d = decimate(pos, idx, target, {});
-  const out = new THREE.BufferGeometry();
-  out.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
-  // nächste Ecke suchen (Raster)
-  const map = nearestMap(pos, d.pos);
-  for (const name of Object.keys(g.attributes)) {
-    if (name === 'position') continue;
-    const a = g.attributes[name];
-    const arr = new a.array.constructor(map.length * a.itemSize);
-    for (let i = 0; i < map.length; i++) for (let k = 0; k < a.itemSize; k++) arr[i * a.itemSize + k] = a.array[map[i] * a.itemSize + k];
-    out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
-  }
-  out.setIndex(new THREE.BufferAttribute(d.idx, 1));
-  if (hasMorph && g.morphAttributes.position) {
-    const a = g.morphAttributes.position[0];
-    const arr = new Float32Array(map.length * 3);
-    for (let i = 0; i < map.length; i++) for (let k = 0; k < 3; k++) arr[i * 3 + k] = a.array[map[i] * 3 + k];
-    out.morphAttributes.position = [new THREE.BufferAttribute(arr, 3)];
-    out.morphTargetsRelative = true;
-  }
-  return out;
-}
-function nearestMap(src, dst) {
-  const cell = 0.02;
-  const grid = new Map();
-  const key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`;
-  for (let i = 0; i < src.length / 3; i++) { const k = key(src[i * 3], src[i * 3 + 1], src[i * 3 + 2]); let l = grid.get(k); if (!l) grid.set(k, l = []); l.push(i); }
-  const out = new Int32Array(dst.length / 3);
-  for (let j = 0; j < dst.length / 3; j++) {
-    const x = dst[j * 3], y = dst[j * 3 + 1], z = dst[j * 3 + 2];
-    let best = 0, bd = 1e9;
-    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
-    for (let r = 0; r < 3 && bd === 1e9; r++) {
-      for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let c = -r; c <= r; c++) {
-        const l = grid.get(`${cx + a},${cy + b},${cz + c}`); if (!l) continue;
-        for (const i of l) { const d = (src[i * 3] - x) ** 2 + (src[i * 3 + 1] - y) ** 2 + (src[i * 3 + 2] - z) ** 2; if (d < bd) { bd = d; best = i; } }
-      }
-    }
-    out[j] = best;
-  }
-  return out;
 }
 
 export function createAvatar(look) { return new Avatar(look); }

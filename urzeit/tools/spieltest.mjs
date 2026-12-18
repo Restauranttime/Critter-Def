@@ -51,7 +51,7 @@ await shot('07-zaehmen');
 await ev('Zähmen abschließen', `${G} const c = window.__c; c.tame.progress = 0.999; c.tame.eat = 0; g.creatures.koUpdate(c, 0.1); return [c.tamed, c.level, c.name]`, 2200);
 await ev('Tierfenster', `${G} ui.closeAll(); ui.openCreature(window.__c); return 1`, 1000);
 await shot('08-tier');
-await ev('Sattel + Reiten', `${G} const c = window.__c; ui.closeAll(); p.inv.add('sattel_raptor',1); p.inv.remove('sattel_raptor',1); c.saddle = true; g.mount(c); return [g.riding, ui.hud.mode]`, 2500);
+await ev('Sattel + Reiten', `${G} const c = window.__c; ui.closeAll(); p.inv.add('sattel_raptor',1); p.inv.remove('sattel_raptor',1); c.saddle = true; c.visual?.setSaddle?.(true); c.x = g.ppos.x - 10; c.z = g.ppos.z + 2; c.yaw = 0; g.mount(c); g.ctrl.camYaw = 0.9; g.ctrl.camPitch = -0.15; g.ctrl.camDistTarget = 6; return [g.riding, ui.hud.mode]`, 3000);
 await shot('09-reiten');
 await ev('Absteigen', `${G} g.dismount(); return g.riding`, 800);
 await ev('Kiste öffnen', `${G} const k = g.building.list.find(s=>s.piece==='kiste_klein'); ui.openContainer(k); return k.inv.count('beere')`, 1200);

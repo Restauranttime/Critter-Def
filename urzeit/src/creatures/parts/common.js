@@ -159,3 +159,50 @@ export function nearestSurf(S, p, filter = null) {
   return best;
 }
 export const oneBone = (b) => [[b, 1], [0, 0], [0, 0], [0, 0]];
+
+// ---- Nägel/Hufe vorn an einem Säulenfuß (rechte Seite): c Mitte der Sohle vorn, n Anzahl, spread Breite
+export function nails(B, side, m, bone, c, n, spread, r, len, color = [0.13, 0.11, 0.09], dir = [0, -0.35, 1]) {
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : i / (n - 1) - 0.5;
+    const a = t * 1.1;
+    const base = [c[0] + t * spread, c[1], c[2] - Math.abs(t) * spread * 0.45];
+    B.horn({ base: m(base), dir: m([dir[0] + Math.sin(a) * 0.6, dir[1], dir[2] * Math.cos(a)]), len, r, curve: 0.2, bend: [0, -1, 0], bone, mirror: false, color, flat: 0.6, segs: 2, sides: 6 });
+  }
+}
+
+// Hauptkörper-Knoten auswerten (für Platten/Stacheln entlang des Rückens): f → {y, w, u, d}
+export function axialAt(nodes, f) {
+  if (f <= nodes[0].f) return nodes[0];
+  for (let i = 1; i < nodes.length; i++) {
+    if (f <= nodes[i].f) {
+      const a = nodes[i - 1], b = nodes[i], t = (f - a.f) / (b.f - a.f);
+      return { f, y: lerp(a.y, b.y, t), w: lerp(a.w, b.w, t), u: lerp(a.u, b.u, t), d: lerp(a.d, b.d, t) };
+    }
+  }
+  return nodes[nodes.length - 1];
+}
+
+// Geschlossenes Teil-Netz nach außen orientieren (Vorzeichen des Volumens), Normalen neu
+export function outward(g, computeNormals) {
+  const P = g.pos, I = g.idx;
+  let vol = 0;
+  for (let i = 0; i < I.length; i += 3) {
+    const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3;
+    vol += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]);
+  }
+  if (vol < 0) for (let i = 0; i < I.length; i += 3) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
+  return computeNormals(g);
+}
+
+// Platte (Stegosaurus, Segel): Umriss in der Ebene (fwd, up); L Länge, H Höhe; Art-Koordinaten
+import { plate as plateRaw, computeNormals as cn } from './geom.js';
+export function plateGeo(origin, up, fwd, L, H, thick, o = {}) {
+  const lean = o.lean ?? 0.12, sink = o.sink ?? 0.15, pw = o.pw ?? 0.75, prof = o.profile;
+  const outline = prof || ((t) => {
+    const a = t * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+    if (s >= 0) { const e = Math.pow(s, pw); return [0.5 * L * c * (1 - 0.3 * e) - lean * L * e, H * e]; }
+    return [0.48 * L * c, sink * H * s];
+  });
+  const side = nrm3([up[1] * fwd[2] - up[2] * fwd[1], up[2] * fwd[0] - up[0] * fwd[2], up[0] * fwd[1] - up[1] * fwd[0]]);
+  return outward(plateRaw(origin, up, fwd, side, outline, thick, o.rings ?? 3, o.segs ?? 20), cn);
+}

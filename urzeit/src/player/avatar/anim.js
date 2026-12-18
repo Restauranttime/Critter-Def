@@ -191,6 +191,17 @@ TR.throw = TR.atk_wurf;
 TR.atk_fackel = TR.atk_einhand;
 TR.atk_schusswaffe = TR.shoot_schusswaffe;
 TR.aim_fackel = TR.aim_einhand;
+// Ich-Sicht: Haltepositionen so, dass Hände und Gegenstand unten im Bild liegen (Raum 'chest', in der Ich-Sicht angehoben)
+const FP_HOLD = {
+  faust: { space: 'chest', keys: [{ t: 0, p: [0.2, -0.1, -0.4], r: [-1.25, 0, 0.45], l: [-0.2, -0.1, -0.4] }] },
+  einhand: { space: 'chest', keys: [{ t: 0, p: [0.2, -0.03, -0.44], r: [-0.75, 0.35, 0.15] }] },
+  zweihand: { space: 'chest', keys: [{ t: 0, p: [0.15, -0.08, -0.42], r: [-0.55, 0.3, 0.55], l: 'shaft', d: -0.16 }] },
+  speer: { space: 'chest', keys: [{ t: 0, p: [0.18, -0.08, -0.36], r: [-1.45, 0.06, 0], l: 'shaft', d: 0.3 }] },
+  fackel: { space: 'chest', keys: [{ t: 0, p: [0.22, -0.02, -0.45], r: [-0.18, 0, 0.06] }] },
+  wurf: { space: 'chest', keys: [{ t: 0, p: [0.2, -0.04, -0.42], r: [-0.6, 0.1, 0.15] }] },
+  schusswaffe: { space: 'chest', keys: [{ t: 0, p: [0.13, 0.02, -0.42], r: [0, 0, 0], l: [-0.01, -0.02, -0.56] }] },
+  bogen: { space: 'chest', left: true, keys: [{ t: 0, p: [-0.16, 0.0, -0.5], r: [0, 0, -0.25] }] },
+};
 
 function trackFor(action, kind) {
   const k = kind || 'faust';
@@ -296,6 +307,7 @@ function vnoise(x, seed) {
 }
 
 // ---------- Animator ----------
+const _mFP = new THREE.Matrix4();
 export class Animator {
   constructor(av) {
     this.av = av;
@@ -369,7 +381,7 @@ export class Animator {
     else if (this.act && !this.act.hold && !this.act.loop) this.actTime += dt; // auslaufen lassen
     this.actW = damp(this.actW, actActive ? 1 : 0, actActive ? 14 : 6, dt);
     if (!actActive && this.actW < 0.01) this.act = null;
-    const holdTrack = kind ? TR['hold_' + kind] : null;
+    const holdTrack = this.fp ? (FP_HOLD[kind || 'faust'] || FP_HOLD.einhand) : kind ? TR['hold_' + kind] : null;
     this.holdW = damp(this.holdW, holdTrack && !lying && !st.swimming ? 1 : 0, 8, dt);
 
     // ---- Grundpose ----
@@ -478,6 +490,8 @@ export class Animator {
     if (space === 'chest') {
       // Brustknochen, Ursprung auf Schulterhöhe-Mitte
       out.copy(bones[B.chest].matrixWorld);
+      // Ich-Sicht: Handziele anheben und nach oben drehen, damit sie im Bild liegen
+      if (this.fp) out.multiply(_mFP.makeRotationX(0.3).setPosition(0, 0.16 * s, -0.13 * s));
       return out;
     }
     if (space === 'aim') {

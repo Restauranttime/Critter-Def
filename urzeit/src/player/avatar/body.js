@@ -286,7 +286,7 @@ export function meshBody(shape, P, skel, q = 1) {
       const d = Math.hypot(x - E.x, (y - E.y) * 0.8 + 0.03 * s, z - E.z);
       return 1 + 5 * Math.max(0, 1 - d / (0.075 * s)) * (z < E.z + 0.04 * s ? 1 : 0.2);
     };
-    out.head = decimate(m.pos, m.idx, Math.round(2250 * q), { importance: imp, project: projector(fn) });
+    out.head = decimate(m.pos, m.idx, Math.round(1900 * q), { importance: imp, project: projector(fn) });
   }
   // Hand (rechts, dann spiegeln)
   {

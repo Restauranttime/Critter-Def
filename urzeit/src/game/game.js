@@ -48,6 +48,11 @@ export function createStage(engine, world, mods = {}) {
     st.water?.update(dt, o.camera, { underwater: o.underwater });
     st.veg.update(dt, o.camera);
     st.terrain.update(o.camera);
+    // Metall-Spiegelungen nachts dämpfen (Umgebungsbild ist ein Tageshimmel)
+    if (mods.setModelEnvIntensity) {
+      const f = 0.55 * (0.15 + 0.85 * (st.sky.dayFactor ?? 1));
+      if (Math.abs(f - (st.envI ?? -1)) > 0.02) { st.envI = f; try { mods.setModelEnvIntensity(f); } catch { /* */ } }
+    }
   };
   return st;
 }
@@ -396,8 +401,9 @@ export class Game {
     const id = d.kind === 'item' ? d.inv.slots[0]?.id : d.kind;
     try { obj = d.kind === 'item' ? (this.mods.createItemModel?.(id) || null) : (this.mods.createProp?.(d.kind === 'beutel' ? 'beutel' : d.kind) || null); } catch { obj = null; }
     if (!obj) obj = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.35), new THREE.MeshStandardMaterial({ color: d.kind === 'beutel' ? 0x6e4a2a : 0xb09060, emissive: 0x221100 }));
-    if (d.kind === 'item') { obj.rotation.z = Math.PI / 2; obj.rotation.y = Math.random() * 6; }
-    obj.position.set(d.x, d.y + (d.kind === 'item' ? 0.06 : 0), d.z);
+    const lying = d.kind === 'item' && !obj.userData?.ground;
+    if (d.kind === 'item') { if (lying) obj.rotation.z = Math.PI / 2; obj.rotation.y = Math.random() * 6; }
+    obj.position.set(d.x, d.y + (lying ? 0.06 : 0), d.z);
     obj.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.scene.add(obj);
     d.obj = obj; d.t = this.clock;
@@ -1173,7 +1179,7 @@ export class Game {
       if (W.state === 'nebel' && (this.time > 11 && this.time < 20)) W.state = 'wolkig';
       W.next = 360 + Math.random() * 480;
     }
-    const tgt = { klar: [0.15, 0, 0], wolkig: [0.6, 0, 0.05], regen: [0.9, 1, 0.25], nebel: [0.4, 0, 0.8] }[W.state];
+    const tgt = { klar: [0.15, 0, 0], wolkig: [0.6, 0, 0.02], regen: [0.9, 1, 0.25], nebel: [0.4, 0, 0.8] }[W.state];
     const k = Math.min(1, dt * 0.02);
     W.cloud += (tgt[0] - W.cloud) * k; W.rain += (tgt[1] - W.rain) * k; W.fog += (tgt[2] - W.fog) * k;
   }
@@ -1199,8 +1205,13 @@ export class Game {
     this.pActionT = (this.pActionT || 0) + dt;
     if (this.pAction && this.pActionT > this.pActionDur) this.pAction = null;
     const act = this.dead ? 'ko' : this.player.koTime > 0 ? 'ko' : this.sleeping ? 'sleep' : this.aiming ? (this.pAction === 'shoot' ? 'shoot' : 'aim') : this.pAction || (!ctrl.onGround && !ctrl.swimming ? (ctrl.vel.y > 0 ? 'jump' : 'fall') : 'idle');
-    const st = { speed: this.riding ? 0 : ctrl.speed, onGround: ctrl.onGround, swimming: ctrl.swimming && !this.riding, underwater: ctrl.underwater, crouch: ctrl.crouch, sprint: ctrl.sprinting, action: act, actionTime: this.pActionT, aimPitch: ctrl.camPitch, riding: this.riding, dead: this.dead };
-    av.root.position.copy(ctrl.pos);
+    const rc = this.riding ? this.rideTarget : null;
+    const st = { speed: rc ? 0 : ctrl.speed, onGround: ctrl.onGround, swimming: ctrl.swimming && !rc, underwater: ctrl.underwater, crouch: ctrl.crouch, sprint: ctrl.sprinting, action: act, actionTime: this.pActionT, aimPitch: ctrl.camPitch, riding: this.riding, dead: this.dead };
+    // Reiten: Sitzpunkt der Figur = Sattelpunkt des Tiers (bewegt sich mit der Animation)
+    const mount = rc?.visual?.info?.mount;
+    if (mount) { rc.visual.root.updateMatrixWorld(true); mount.getWorldPosition(av.root.position); st.rideSpread = Math.min(1, Math.max(0.3, (rc.radius || 1) / 2)); }
+    else if (rc) av.root.position.set(ctrl.pos.x, ctrl.pos.y + 0.85, ctrl.pos.z);
+    else av.root.position.copy(ctrl.pos);
     av.root.rotation.y = this.riding ? this.rideTarget.yaw : ctrl.yaw;
     av.update(dt, st);
     av.root.visible = ctrl.view !== 'first' || this.riding || this.dead;
