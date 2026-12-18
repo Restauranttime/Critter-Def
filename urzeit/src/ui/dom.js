@@ -33,6 +33,26 @@ export function longPress(el, fn, ms = 450) {
   return el;
 }
 
+// Antippen UND lang drücken am selben Element, sauber getrennt: nach einem langen Druck
+// wird das folgende "click" verschluckt; wer dabei scrollt (Finger bewegt), löst keins von beiden aus.
+// Rechtsklick (PC) zählt wie langes Drücken.
+export function press(el, onTap, onLong, ms = 420) {
+  let tm = null, sx = 0, sy = 0, t0 = 0, moved = false, fired = false;
+  const stop = () => { if (tm) clearTimeout(tm); tm = null; };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    sx = e.clientX; sy = e.clientY; t0 = performance.now(); moved = false; fired = false; stop();
+    if (onLong) tm = setTimeout(() => { tm = null; if (!moved) { fired = true; onLong(e); } }, ms);
+  });
+  el.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 12) { moved = true; stop(); } });
+  // lange genug gedrückt, aber der Zeitgeber kam (bei voller Auslastung) noch nicht dran → jetzt auslösen
+  el.addEventListener('pointerup', (e) => { if (tm && !moved && performance.now() - t0 >= ms) { stop(); fired = true; onLong(e); } else stop(); });
+  el.addEventListener('pointercancel', () => { moved = true; stop(); });
+  el.addEventListener('click', (e) => { if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); return; } if (!moved) onTap?.(e); });
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (onLong && !fired) { fired = true; stop(); onLong(e); } });
+  return el;
+}
+
 const P = {
   attack: '<path d="M6 18l8.5-8.5M15 4l5 5-9.5 9.5-2.5.5.5-2.5zM4 20l3-3" stroke-linecap="round" stroke-linejoin="round"/>',
   fist: '<path d="M7 11V7.5a1.5 1.5 0 013 0V10m0-3.5a1.5 1.5 0 013 0V10m0-2.5a1.5 1.5 0 013 0V11m0-1a1.5 1.5 0 013 0v3.5a6 6 0 01-6 6h-1.2a6 6 0 01-5.3-3.2L5 13.5a1.6 1.6 0 012.3-2" stroke-linecap="round" stroke-linejoin="round"/>',
