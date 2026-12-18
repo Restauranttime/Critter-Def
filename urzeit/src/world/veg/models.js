@@ -123,8 +123,15 @@ export function card(gb, B, U, S, w, h, layer, crown, o = {}) {
     if (crown) {
       const d = p.clone().sub(crown.c).divide(crown.r);
       const l = d.length();
-      nr = d.clone().divide(crown.r).normalize().lerp(UP, crown.up ?? 0.25).normalize();
-      ao = (crown.ao0 ?? 0.42) + (1 - (crown.ao0 ?? 0.42)) * Math.min(1, Math.pow(l, 1.6));
+      nr = d.clone().divide(crown.r).normalize();
+      let aoC = Math.min(1, Math.pow(l, 1.6));
+      if (crown.sub) { // Traube: Normale halb zur Traubenkugel, Unterseite der Traube dunkler
+        const ds = p.clone().sub(crown.sub.c).divideScalar(crown.sub.r);
+        nr.multiplyScalar(0.62).addScaledVector(ds.clone().normalize(), 0.38).normalize();
+        aoC *= 0.72 + 0.28 * Math.min(1, Math.max(0, ds.y * 0.5 + 0.6));
+      }
+      nr.lerp(UP, crown.up ?? 0.25).normalize();
+      ao = (crown.ao0 ?? 0.42) + (1 - (crown.ao0 ?? 0.42)) * aoC;
       ao *= 0.78 + 0.22 * Math.min(1, Math.max(0, d.y * 0.5 + 0.6));
     } else { nr = o.normal || UP; ao = o.ao ?? 1; }
     if (o.vAo) ao *= 1 - o.vAo * (1 - v);
@@ -292,6 +299,39 @@ function leafCrown(gb, r, crown, count, size, layer, o = {}) {
   }
 }
 
+// Volle Laubkrone aus Trauben: Traubenmitten in der Kronenhülle, je Traube mehrere nach außen gerichtete Karten,
+// dazu große, dunkle Innenkarten gegen Durchsicht.
+function clusterCrown(gb, r, crown, o) {
+  const avgR = (crown.r.x + crown.r.y + crown.r.z) / 3;
+  const cls = [];
+  for (let i = 0; i < o.clusters; i++) {
+    const d = dirUp(r, o.bias ?? 0.3);
+    cls.push(crown.c.clone().add(d.multiply(crown.r).multiplyScalar(0.42 + r() * 0.42)));
+  }
+  const rnd3 = () => V(r() - 0.5, r() - 0.5, r() - 0.5);
+  for (const cc of cls) {
+    const R = avgR * (o.clR ?? 0.36) * (0.8 + r() * 0.4);
+    const sub = { c: cc, r: R };
+    for (let k = 0; k < o.per; k++) {
+      const d = dirUp(r, 0.25);
+      const pos = cc.clone().addScaledVector(d, R * (0.35 + r() * 0.6));
+      const sz = o.size * (0.8 + r() * 0.4);
+      const out = pos.clone().sub(crown.c).normalize();
+      const U = d.multiplyScalar(0.55).addScaledVector(out, 0.45).add(V(0, o.upward ?? 0.5, 0)).addScaledVector(rnd3(), 0.5).normalize();
+      const S = V().crossVectors(U, rnd3()).normalize();
+      const g = 0.92 + r() * 0.16;
+      card(gb, pos.clone().addScaledVector(U, -sz * 0.5), U, S, sz, sz, o.layer, { ...crown, sub }, { tint: [g * (0.97 + r() * 0.06), g, g * (0.95 + r() * 0.08)], snow: o.snow });
+    }
+  }
+  for (let k = 0; k < (o.inner || 0); k++) {
+    const pos = crown.c.clone().add(rnd3().multiply(crown.r).multiplyScalar(0.7));
+    const sz = o.size * 1.5;
+    const U = V(r() - 0.5, 1, r() - 0.5).normalize();
+    const S = V().crossVectors(U, rnd3()).normalize();
+    card(gb, pos.clone().addScaledVector(U, -sz * 0.5), U, S, sz, sz, o.layer, crown, { tint: [0.8, 0.8, 0.8] });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Bäume
 // ---------------------------------------------------------------------------
@@ -323,52 +363,72 @@ function broadleaf(seed, lod, p) {
   }
   void top;
   const crown = { c: V(lean.x * trunkTop * 0.25, p.crownY, lean.z * trunkTop * 0.25), r: V(p.crownR[0], p.crownR[1], p.crownR[2]), up: 0.2 };
-  leafCrown(gb, r, crown, near ? p.cards : p.cardsMid, near ? p.cardSize : p.cardSize * 1.45, p.leaf, { rMin: near ? 0.5 : 0.62, bias: p.bias ?? 0.25 });
+  crown.ao0 = 0.32;
+  clusterCrown(gb, r, crown, near
+    ? { clusters: p.clusters, per: p.per, size: p.cardSize, inner: p.inner, layer: p.leaf, bias: p.bias ?? 0.3, clR: p.clR }
+    : { clusters: Math.round(p.clusters * 0.6), per: 3, size: p.cardSize * 1.55, inner: 3, layer: p.leaf, bias: p.bias ?? 0.3, clR: p.clR });
   return gb.sway(p.H, 0.018);
 }
 
-const OAK = { H: 12, trunkH: 4.2, r0: 0.36, r1: 0.24, flare: 0.22, sides: 8, bark: VL.BARK_OAK, branches: 6, branchEl: [0.35, 0.95], branchL: 4.2, branchBend: 0.25, twigs: true, crownY: 8.2, crownR: [4.6, 3.4, 4.6], cards: 70, cardsMid: 24, cardSize: 2.7, leaf: VL.LEAF_OAK };
-const BIRCH = { H: 13, trunkH: 8.5, r0: 0.2, r1: 0.11, flare: 0.08, sides: 6, bark: VL.BARK_BIRCH, branches: 5, branchEl: [0.6, 1.2], branchL: 2.6, branchBend: -0.1, twigs: true, crownY: 9.6, crownR: [2.7, 3.9, 2.7], cards: 54, cardsMid: 20, cardSize: 2.1, leaf: VL.LEAF_BIRCH, bias: 0.1 };
+const OAK = { H: 12, trunkH: 4.0, r0: 0.46, r1: 0.3, flare: 0.3, sides: 8, bark: VL.BARK_OAK, branches: 7, branchEl: [0.35, 0.95], branchL: 4.0, branchBend: 0.25, twigs: true, crownY: 8.3, crownR: [4.8, 3.7, 4.8], clusters: 17, per: 8, inner: 10, cardSize: 2.5, clR: 0.36, leaf: VL.LEAF_OAK };
+const BIRCH = { H: 13, trunkH: 7.5, r0: 0.25, r1: 0.14, flare: 0.1, sides: 7, bark: VL.BARK_BIRCH, branches: 6, branchEl: [0.6, 1.2], branchL: 2.6, branchBend: -0.1, twigs: true, crownY: 9.4, crownR: [3.0, 4.3, 3.0], clusters: 15, per: 7, inner: 6, cardSize: 2.0, clR: 0.42, leaf: VL.LEAF_BIRCH, bias: 0.15 };
 
 function conifer(seed, lod, o) {
   const r = rng(seed), gb = new GB();
   const near = lod === 0;
   const H = o.H * (0.92 + r() * 0.16);
   const tp = path(V(), V(0, 1, 0), H, V((r() - 0.5) * 0.04, 0, (r() - 0.5) * 0.04), near ? 6 : 2);
-  tube(gb, tp, taper(tp.length, o.r0, 0.03, o.r0 * 0.6), near ? 7 : 4, VL.BARK_PINE, { ao: (q) => 0.55 + 0.45 * Math.min(1, q.y / 3), snow: o.snow ? 0.3 : 0 });
-  const y0 = o.y0, step = near ? o.step : o.step * 1.9;
-  const crownC = V(0, (y0 + H) * 0.5, 0);
+  tube(gb, tp, taper(tp.length, o.r0, 0.03, o.r0 * 0.7), near ? 7 : 4, VL.BARK_PINE, { ao: (q) => 0.5 + 0.5 * Math.min(1, q.y / 3), snow: o.snow ? 0.3 : 0 });
+  const y0 = o.y0, top = H - 0.4;
+  const Lat = (y) => o.minL + (o.maxL - o.minL) * Math.pow(Math.max(0, 1 - (y - y0) / (top - y0)), 0.95);
+  const snow = o.snow ? 1 : 0;
+  // innerer Kegel aus dichter Nadelmasse: geschlossene Silhouette, dunkles Inneres
+  {
+    const sides = near ? 8 : 6, ys = [y0 + 0.2, (y0 + top) * 0.5, top - 0.3];
+    const base = gb.n;
+    ys.forEach((y, k) => {
+      const rr = Lat(y) * 0.48 + 0.15;
+      for (let j = 0; j <= sides; j++) {
+        const a = j / sides * Math.PI * 2;
+        const n = V(Math.cos(a), 0.55, Math.sin(a)).normalize();
+        gb.v(V(Math.cos(a) * rr, y, Math.sin(a) * rr), n, 0.38 + 0.24 * (j % 2), 0.15 + 0.3 * (k / 2), [0.42, 0.42, 0.42], [VL.NEEDLES, 0, 0.1, FLAG.LEAF + snow * 0.25]);
+      }
+    });
+    const tip = gb.v(V(0, top + 0.6, 0), UP, 0.5, 0.7, [0.6, 0.6, 0.6], [VL.NEEDLES, 0, 0.1, FLAG.LEAF + snow * 0.25]);
+    for (let k = 0; k < 2; k++) for (let j = 0; j < sides; j++) { const a = base + k * (sides + 1) + j, b = a + sides + 1; gb.q(a, a + 1, b + 1, b); }
+    for (let j = 0; j < sides; j++) gb.t(base + 2 * (sides + 1) + j, base + 2 * (sides + 1) + j + 1, tip);
+  }
+  // Astquirle: hängende Zweigkarten, dicht bis zum Boden
+  const step = near ? o.step : o.step * 2.3;
   let whorl = 0;
-  for (let y = y0; y < H - 0.6; y += step * (0.85 + r() * 0.3), whorl++) {
-    const t = (y - y0) / (H - y0);
-    const L = (o.minL + (o.maxL - o.minL) * Math.pow(1 - t, 0.9)) * (0.85 + r() * 0.3);
-    const nb = near ? 6 : 5;
-    const ao = 0.45 + 0.55 * Math.min(1, 0.35 + t * 0.9);
+  for (let y = y0; y < top - 0.5; y += step * (0.85 + r() * 0.3), whorl++) {
+    const t = (y - y0) / (top - y0);
+    const nb = near ? 7 : 5;
+    const tint = 0.78 + 0.22 * t;
     for (let i = 0; i < nb; i++) {
-      const a = (i / nb) * Math.PI * 2 + whorl * 1.1 + r() * 0.5;
-      const droop = o.droop * (0.7 + r() * 0.6);
+      const a = (i / nb) * Math.PI * 2 + whorl * 0.9 + r() * 0.5;
+      const L = Lat(y) * (0.85 + r() * 0.3) * (near ? 1 : 1.12);
+      const droop = o.droop * (0.7 + r() * 0.6) * (0.6 + 0.8 * (1 - t));
       const d = V(Math.cos(a), -droop, Math.sin(a)).normalize();
       const S0 = V(-Math.sin(a), 0, Math.cos(a));
-      const tilt = (i & 1 ? 1 : -1) * (0.35 + r() * 0.3);
-      const S = S0.clone().applyAxisAngle(d, tilt);
-      const nrm = V(Math.cos(a) * 0.7, 0.7, Math.sin(a) * 0.7).normalize();
-      card(gb, V(0, y, 0).addScaledVector(d, 0.1), d, S, L * 0.62, L, VL.NEEDLES, null, { normal: nrm, ao, snow: o.snow ? 1 : 0, flutter: 0.6, vAo: 0.35 });
-      if (near && o.fill) { // zweite, flachere Lage für dichtere Krone
-        const d2 = V(Math.cos(a + 0.5), -droop * 0.5 + 0.15, Math.sin(a + 0.5)).normalize();
-        card(gb, V(0, y + step * 0.45, 0), d2, V(-Math.sin(a + 0.5), 0, Math.cos(a + 0.5)), L * 0.5, L * 0.8, VL.NEEDLES, null, { normal: nrm, ao: ao * 0.9, snow: o.snow ? 1 : 0, flutter: 0.6, vAo: 0.35 });
+      const S = S0.clone().applyAxisAngle(d, (r() - 0.5) * 0.5);
+      const crown = { c: V(0, y + L * 0.15, 0), r: V(L, L * 0.9, L), up: 0.35, ao0: 0.4 };
+      card(gb, V(0, y, 0).addScaledVector(d, 0.08), d, S, L * 0.85, L * 1.05, VL.NEEDLES, crown, { snow, flutter: 0.5, tint: [tint, tint, tint] });
+      if (near && i % 2 === 0) { // gekreuzte Karte für Tiefe
+        const S2 = S0.clone().applyAxisAngle(d, Math.PI / 2 + (r() - 0.5) * 0.4);
+        card(gb, V(0, y, 0).addScaledVector(d, 0.1), d, S2, L * 0.55, L * 0.95, VL.NEEDLES, crown, { snow, flutter: 0.5, tint: [tint * 0.9, tint * 0.9, tint * 0.9] });
       }
     }
   }
   // Spitze
-  for (let k = 0; k < 2; k++) {
-    const a = k * Math.PI / 2;
-    card(gb, V(0, H - 1.6, 0), V(0, 1, 0), V(Math.cos(a), 0, Math.sin(a)), 0.9, 2.0, VL.NEEDLES, null, { normal: UP, ao: 1, snow: o.snow ? 1 : 0, flutter: 0.4 });
+  for (let k = 0; k < 3; k++) {
+    const a = k * Math.PI / 3;
+    card(gb, V(0, top - 1.4, 0), V(0, 1, 0), V(Math.cos(a), 0, Math.sin(a)), 0.9, 2.2, VL.NEEDLES, null, { normal: UP, ao: 1, snow, flutter: 0.4 });
   }
-  void crownC;
-  return gb.sway(H, 0.012);
+  return gb.sway(H, 0.011);
 }
-const PINE = { H: 17, r0: 0.32, y0: 4.0, step: 1.05, minL: 0.9, maxL: 3.6, droop: 0.28, fill: true };
-const SNOW_PINE = { H: 14, r0: 0.28, y0: 1.6, step: 0.85, minL: 0.8, maxL: 2.8, droop: 0.42, fill: true, snow: true };
+const PINE = { H: 17, r0: 0.34, y0: 1.3, step: 0.66, minL: 0.5, maxL: 3.5, droop: 0.32 };
+const SNOW_PINE = { H: 14, r0: 0.3, y0: 0.7, step: 0.56, minL: 0.45, maxL: 2.8, droop: 0.48, snow: true };
 
 function palm(seed, lod) {
   const r = rng(seed), gb = new GB();
@@ -428,7 +488,7 @@ function jungleTree(seed, lod) {
     gb.q(ids[0], ids[3], ids[2], ids[1]);
   }
   const top = tp[tp.length - 1];
-  const crown = { c: V(top.x, H * 0.86, top.z), r: V(7.2, 3.0, 7.2), up: 0.3, ao0: 0.35 };
+  const crown = { c: V(top.x, H * 0.86, top.z), r: V(7.6, 3.4, 7.6), up: 0.3, ao0: 0.3 };
   const nb = near ? 6 : 4;
   const tips = [];
   for (let i = 0; i < nb; i++) {
@@ -439,7 +499,7 @@ function jungleTree(seed, lod) {
     tube(gb, bp, taper(bp.length, 0.24, 0.06), near ? 5 : 3, VL.BARK_JUNGLE, { texW: 0.9 });
     tips.push(bp[Math.floor(bp.length * 0.6)]);
   }
-  leafCrown(gb, r, crown, near ? 86 : 30, near ? 3.8 : 5.4, VL.LEAF_JUNGLE, { rMin: 0.45, bias: 0.35, upward: 0.9 });
+  clusterCrown(gb, r, crown, near ? { clusters: 18, per: 7, size: 3.4, inner: 8, layer: VL.LEAF_JUNGLE, bias: 0.45, clR: 0.3, upward: 0.8 } : { clusters: 11, per: 3, size: 5.0, inner: 3, layer: VL.LEAF_JUNGLE, bias: 0.45, clR: 0.3, upward: 0.8 });
   // Lianen hängen von den Ästen
   const nl = near ? 5 : 2;
   for (let i = 0; i < nl; i++) {

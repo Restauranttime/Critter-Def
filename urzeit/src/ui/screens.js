@@ -406,6 +406,9 @@ export function settingsScreen(ui, inGame) {
     opt('Ansicht', 'Auch mit dem Augen-Knopf umschaltbar', choose('view', [['third', '3. Person'], ['first', 'Ich-Sicht']], (v) => { if (ui.game) { ui.game.ctrl.view = v; } }));
     opt('Umschauen', 'Empfindlichkeit', range(() => S.sens, (v) => { S.sens = v; }, 0.3, 2.5, 0.05));
     opt('Blick umkehren', 'Hoch und runter vertauschen', toggle('invertY'));
+    opt('Kamera folgt', 'Dreht sich beim Laufen sanft hinter deine Figur', toggle('camFollow', () => rerender()));
+    if (S.camFollow !== false) opt('Kamera-Tempo', `${Math.round((S.camFollowSpeed ?? 1) * 100)} %`, range(() => S.camFollowSpeed ?? 1, (v) => { S.camFollowSpeed = v; }, 0.3, 2.5, 0.05));
+    opt('Lauf-Knopf fest', 'Bleibt an seinem Platz; aus = erscheint unter dem Daumen', toggle('stickFixed'));
     opt('Zielhilfe', 'Schüsse lenken leicht zum nächsten Tier', toggle('aimAssist'));
     opt('Auto-Laufen', 'Stick ganz nach vorne ziehen und loslassen', toggle('autoRun'));
     opt('Gedrückt halten', 'Angriffsknopf halten = immer weiter sammeln', toggle('holdHarvest'));

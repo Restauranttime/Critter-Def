@@ -137,38 +137,42 @@ function leaf(ctx, len, wid, shape, fill, vein, r) {
   }
 }
 
-function canvas() { const c = document.createElement('canvas'); c.width = c.height = SIZE; const ctx = c.getContext('2d'); return [c, ctx]; }
+// Karten werden doppelt so groß gezeichnet und beim Kopieren verkleinert (glatte Alpha-Kanten)
+function canvas() { const c = document.createElement('canvas'); c.width = c.height = SIZE * 2; const ctx = c.getContext('2d'); ctx.scale(2, 2); return [c, ctx]; }
 
-// Zweig mit Blättern (Laubkarten): der Zweig wächst von unten Mitte nach oben
-function leafCluster({ seed, shape, count, len, wid, hue, sat, light, twig = 'rgb(70,52,36)', spread = 1, droop = 0 }) {
+// Zweig mit Blättern (Laubkarten): der Zweig wächst von unten Mitte nach oben, die Blätter füllen eine
+// runde, dichte Traube (innen dunkler, außen heller) – so wirken Kronen voll statt durchsichtig
+function leafCluster({ seed, shape, count, len, wid, hue, sat, light, twig = 'rgb(70,52,36)', spread = 1, droop = 0, cy = 0.5, rx = 0.44, ry = 0.42 }) {
   const [c, ctx] = canvas();
   const r = rng(seed);
+  const cx0 = SIZE / 2, cy0 = SIZE * (1 - cy);
   // Zweige
   const branches = [];
-  const main = { x0: SIZE / 2, y0: SIZE, x1: SIZE / 2 + (r() - 0.5) * 60, y1: SIZE * 0.1 };
+  const main = { x0: SIZE / 2, y0: SIZE, x1: SIZE / 2 + (r() - 0.5) * 40, y1: SIZE * 0.12 };
   branches.push(main);
-  for (let i = 0; i < 7; i++) {
-    const t = 0.15 + r() * 0.75;
+  for (let i = 0; i < 9; i++) {
+    const t = 0.2 + r() * 0.7;
     const bx = main.x0 + (main.x1 - main.x0) * t, by = main.y0 + (main.y1 - main.y0) * t;
     const side = i & 1 ? 1 : -1;
-    branches.push({ x0: bx, y0: by, x1: bx + side * (80 + r() * 140) * spread, y1: by - 40 - r() * 120 + droop * 120 });
+    branches.push({ x0: bx, y0: by, x1: bx + side * (70 + r() * 120) * spread, y1: by - 30 - r() * 100 + droop * 110 });
   }
   ctx.lineCap = 'round';
   for (const b of branches) {
     ctx.strokeStyle = twig; ctx.lineWidth = b === main ? 6 : 3;
     ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.quadraticCurveTo((b.x0 + b.x1) / 2 + (r() - 0.5) * 30, (b.y0 + b.y1) / 2, b.x1, b.y1); ctx.stroke();
   }
-  // Blätter: hinten dunkel, vorne hell
-  for (let pass = 0; pass < 2; pass++) {
-    for (let i = 0; i < count / 2; i++) {
-      const b = branches[Math.floor(r() * branches.length)];
-      const t = 0.25 + r() * 0.8;
-      const x = b.x0 + (b.x1 - b.x0) * Math.min(1, t), y = b.y0 + (b.y1 - b.y0) * Math.min(1, t);
-      const ang = Math.atan2(b.y1 - b.y0, b.x1 - b.x0) + (r() - 0.5) * 2.4 + droop * 0.8;
-      const s = 0.7 + r() * 0.5;
-      ctx.save(); ctx.translate(x + (r() - 0.5) * 20, y + (r() - 0.5) * 20); ctx.rotate(ang);
-      const l = light + (pass ? 6 : -6) + (r() - 0.5) * 10;
-      leaf(ctx, len * s, wid * s, shape, hsl(hue + (r() - 0.5) * 12, sat + (r() - 0.5) * 10, l), hsl(hue + 10, sat - 10, l + 10, 0.55), r);
+  // Blätter in drei Lagen: hinten dunkel, Mitte, vorne hell; dichter zur Mitte der Traube
+  for (let pass = 0; pass < 3; pass++) {
+    const n = Math.round(count * [0.4, 0.35, 0.25][pass]);
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * (pass === 2 ? 0.85 : 1);
+      const x = cx0 + Math.cos(a) * rr * rx * SIZE, y = cy0 + Math.sin(a) * rr * ry * SIZE;
+      const ang = Math.atan2(y - cy0, x - cx0) + (r() - 0.5) * 1.6 + droop * 0.9 * (Math.cos(a) > 0 ? 0.4 : -0.4);
+      const s = 0.75 + r() * 0.5;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      const edge = Math.min(1, rr);
+      const l = light + [-7, 0, 7][pass] + edge * 5 - (y - cy0) / SIZE * 10 + (r() - 0.5) * 9;
+      leaf(ctx, len * s, wid * s, shape, hsl(hue + (r() - 0.5) * 12, sat + (r() - 0.5) * 10, l), pass === 2 ? hsl(hue + 10, sat - 10, l + 12, 0.5) : null, r);
       ctx.restore();
     }
   }
@@ -210,6 +214,46 @@ function frond({ seed, pinnae, pinnaLen, pinnaWid, hue, sat, light, angle = 0.95
         leaf(ctx, lenF, pinnaWid, 'lance', hsl(hue + (r() - 0.5) * 8, sat, l), hsl(hue, sat - 20, l + 12, 0.5), r);
       }
       ctx.restore();
+    }
+  }
+  return c;
+}
+
+// Fichtenzweig: Hauptast unten Mitte → Spitze, dichte Seitenzweige voller kurzer Nadeln, dreieckige Silhouette
+function spruceBranch(seed, hue = 146, sat = 26, light = 24) {
+  const [c, ctx] = canvas();
+  const r = rng(seed);
+  const cx = SIZE / 2;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgb(70,50,36)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(cx, SIZE); ctx.lineTo(cx, 10); ctx.stroke();
+  const twigs = [];
+  for (let i = 0; i < 22; i++) {
+    const t = 0.04 + i / 22 * 0.92;
+    const y = SIZE * (1 - t);
+    const L = SIZE * 0.47 * Math.pow(1 - t, 0.75) * (0.8 + r() * 0.35) + 14;
+    for (const side of [-1, 1]) twigs.push({ x0: cx, y0: y, x1: cx + side * L, y1: y - L * (0.25 + r() * 0.35), t });
+  }
+  // zwei Lagen Nadeln: dunkel hinten, heller vorne
+  for (let pass = 0; pass < 2; pass++) {
+    for (const tw of twigs) {
+      ctx.strokeStyle = 'rgb(60,45,32)'; ctx.lineWidth = 2;
+      if (pass === 0) { ctx.beginPath(); ctx.moveTo(tw.x0, tw.y0); ctx.lineTo(tw.x1, tw.y1); ctx.stroke(); }
+      const dx = tw.x1 - tw.x0, dy = tw.y1 - tw.y0, len = Math.hypot(dx, dy);
+      const ux = dx / len, uy = dy / len;
+      const nn = Math.floor(len / (pass ? 3.2 : 2.6));
+      for (let k = 0; k < nn; k++) {
+        const f = k / nn;
+        const px = tw.x0 + dx * f, py = tw.y0 + dy * f;
+        const nl = (9 + r() * 7) * (1 - f * 0.35);
+        for (const sd of [-1, 1]) {
+          const a = Math.atan2(uy, ux) + sd * (0.75 + r() * 0.5) - 0.15;
+          const l = light + (pass ? 6 : -3) + (r() - 0.5) * 8 + (1 - tw.t) * 2;
+          ctx.strokeStyle = hsl(hue + (r() - 0.5) * 14, sat + (r() - 0.5) * 8, l);
+          ctx.lineWidth = 1.6 + r() * 0.8;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * nl, py + Math.sin(a) * nl); ctx.stroke();
+        }
+      }
     }
   }
   return c;
@@ -315,15 +359,15 @@ function reedCard(seed) {
 }
 
 const LEAF_DEFS = {
-  [VL.LEAF_OAK]: () => leafCluster({ seed: 11, shape: 'oak', count: 70, len: 74, wid: 26, hue: 88, sat: 42, light: 26 }),
-  [VL.LEAF_BIRCH]: () => leafCluster({ seed: 12, shape: 'serrate', count: 110, len: 44, wid: 17, hue: 82, sat: 46, light: 34, droop: 0.6, twig: 'rgb(60,40,30)' }),
-  [VL.LEAF_JUNGLE]: () => leafCluster({ seed: 13, shape: 'oval', count: 34, len: 130, wid: 44, hue: 104, sat: 48, light: 22, spread: 1.2 }),
-  [VL.NEEDLES]: () => frond({ seed: 14, pinnae: 46, pinnaLen: 120, pinnaWid: 3.2, hue: 122, sat: 26, light: 22, angle: 0.55, rachis: 'rgb(80,60,40)' }),
+  [VL.LEAF_OAK]: () => leafCluster({ seed: 11, shape: 'oak', count: 230, len: 50, wid: 18, hue: 90, sat: 44, light: 26 }),
+  [VL.LEAF_BIRCH]: () => leafCluster({ seed: 12, shape: 'serrate', count: 260, len: 34, wid: 14, hue: 84, sat: 48, light: 32, droop: 0.6, twig: 'rgb(60,40,30)', cy: 0.48, rx: 0.42, ry: 0.44 }),
+  [VL.LEAF_JUNGLE]: () => leafCluster({ seed: 13, shape: 'oval', count: 80, len: 96, wid: 34, hue: 106, sat: 46, light: 23, spread: 1.2, rx: 0.46, ry: 0.4 }),
+  [VL.NEEDLES]: () => spruceBranch(14),
   [VL.PALM_FROND]: () => frond({ seed: 15, pinnae: 34, pinnaLen: 250, pinnaWid: 13, hue: 78, sat: 48, light: 32, angle: 0.75, rachis: 'rgb(150,140,80)' }),
-  [VL.FERN_FROND]: () => frond({ seed: 16, pinnae: 24, pinnaLen: 230, pinnaWid: 22, hue: 96, sat: 50, light: 28, angle: 1.15, sub: true, curl: 10 }),
+  [VL.FERN_FROND]: () => frond({ seed: 16, pinnae: 30, pinnaLen: 215, pinnaWid: 15, hue: 98, sat: 48, light: 29, angle: 1.05, rachis: 'rgb(95,110,50)' }),
   [VL.CYPRESS]: () => frond({ seed: 17, pinnae: 40, pinnaLen: 150, pinnaWid: 14, hue: 92, sat: 36, light: 28, angle: 0.9, sub: true, curl: 0, rachis: 'rgb(90,70,50)' }),
   [VL.MOSS]: () => mossStrands(18),
-  [VL.LEAF_BUSH]: () => leafCluster({ seed: 19, shape: 'lance', count: 120, len: 48, wid: 16, hue: 100, sat: 40, light: 24 }),
+  [VL.LEAF_BUSH]: () => leafCluster({ seed: 19, shape: 'lance', count: 200, len: 40, wid: 13, hue: 100, sat: 40, light: 24 }),
   [VL.SEDGE]: () => sedgeBlade(20),
   [VL.LIANA]: () => liana(21),
   [VL.FLOWERS]: () => flowers(22),

@@ -56,8 +56,8 @@ export class Vegetation {
     this.active = [];
 
     // Materialien und Stapel
-    const { mat, depth } = createVegMaterials(renderer);
-    this.mat = mat;
+    const { mat, depth, uniforms } = createVegMaterials(renderer);
+    this.mat = mat; this.vegU = uniforms;
     let vA = 0, iA = 0, vB = 0, iB = 0;
     for (const m of this.models) {
       vA += m.near.attributes.position.count + (m.mid !== m.near ? m.mid.attributes.position.count : 0);
@@ -114,7 +114,9 @@ export class Vegetation {
       pickup: [40, 52, 65][lvl],
       view: view * 0.92,
     };
-    this.imp.uniforms.uImpMin.value = this.R.mid;
+    // weicher Übergang (Rasterüberblendung) zwischen 3D-Bäumen und Billboards
+    this.imp.uniforms.uImpMin.value = this.R.mid - 18; this.imp.uniforms.uImpMax.value = this.R.mid;
+    this.vegU.uFadeR.value.set(this.R.mid - 18, this.R.mid);
     this.cover3.setDensity(q.grass ?? 1);
     this.dirty = true; this.impLast = null;
   }

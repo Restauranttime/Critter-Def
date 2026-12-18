@@ -30,6 +30,8 @@ varying vec4 vVegP;     // x Art, y Schnee, z Bedeckung (Instanz), w frei
 varying vec3 vVegObj;
 varying vec3 vVegObjN;
 varying vec3 vVegTint;
+varying float vVegFade;
+uniform vec2 uFadeR;
 ${WIND_GLSL}
 `;
 
@@ -46,6 +48,7 @@ const VERT_MAIN = /* glsl */`
   vec3 vegOff = vegWind(position, aMat, vegIP);
   transformed += (transpose(mat3(vegM)) * vegOff) / vegS2;
   vVegObj = position; vVegObjN = normal;
+  vVegFade = smoothstep(uFadeR.x, uFadeR.y, distance(vegIP.xz, cameraPosition.xz));
   vVegUv = vec3(uv, aMat.x);
   float vegFl = floor(aMat.w + 0.01);
   vVegP = vec4(vegFl, (aMat.w - vegFl) * 2.0, 0.0, 0.0);
@@ -74,6 +77,7 @@ varying vec4 vVegP;
 varying vec3 vVegObj;
 varying vec3 vVegObjN;
 varying vec3 vVegTint;
+varying float vVegFade;
 float vegRough = 0.8, vegMetal = 0.0, vegTrans = 0.0;
 vec3 vegEmit = vec3(0.0);
 vec2 vegUV;
@@ -97,12 +101,15 @@ mat3 vegTBN(vec3 eye, vec3 n, vec2 uv) {
 `;
 
 const FRAG_MAP = /* glsl */`
+if (vVegFade > 0.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < vVegFade) discard;
 {
   float fl = vVegP.x;
   vec4 A = vec4(1.0);
   vegNS = vec4(0.5, 0.5, 0.8, 0.0);
   vegUV = vVegUv.xy;
   bool leaf = fl > 0.5 && fl < 1.5;
+  // Blattkarten direkt vor der Kamera ausblenden, damit sie nicht das Bild verdecken (glatter Schnitt, kein Punktmuster)
+  if (leaf && length(vViewPosition) < 0.9) discard;
   if (fl < 1.5) {
     A = texture(uVegAlb, vVegUv);
     vegNS = texture(uVegNrm, vVegUv);
@@ -207,6 +214,7 @@ function sharedUniforms(renderer) {
     uVegAlb: { value: vt.albedo }, uVegNrm: { value: vt.normal },
     uTerAlb: { value: tt.albedo }, uTerNrm: { value: tt.normal },
     uTime: SKYU.uTime, uWind: SKYU.uWind, uSunColor: SKYU.uSunColor, uLightDir: SKYU.uLightDir, uWet: SKYU.uWet,
+    uFadeR: { value: new THREE.Vector2(1e5, 1e5 + 1) },
   };
   return shared;
 }
@@ -231,7 +239,7 @@ export function createVegMaterials(renderer) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vegEmit;')
       .replace('#include <lights_fragment_end>', FRAG_LIGHT);
   };
-  mat.customProgramCacheKey = () => 'urzeit-veg-1';
+  mat.customProgramCacheKey = () => 'urzeit-veg-2';
 
   const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5 });
   depth.onBeforeCompile = (sh) => {
@@ -243,6 +251,6 @@ export function createVegMaterials(renderer) {
       .replace('#include <common>', '#include <common>\nuniform highp sampler2DArray uVegAlb;\nvarying vec3 vVegUv;\nvarying vec4 vVegP;\n')
       .replace('#include <map_fragment>', 'if (vVegP.x > 0.5 && vVegP.x < 1.5) diffuseColor.a = texture(uVegAlb, vVegUv).a;');
   };
-  depth.customProgramCacheKey = () => 'urzeit-veg-depth-1';
+  depth.customProgramCacheKey = () => 'urzeit-veg-depth-2';
   return { mat, depth, uniforms: U };
 }

@@ -27,6 +27,7 @@ export class PlayerController {
     this.fallSpeed = 0;      // Aufprallgeschwindigkeit der letzten Landung (für Fallschaden)
     this.landed = 0;
     this.sens = 0.0052;
+    this.camFollow = true; this.camFollowSpeed = 1; this.lookIdle = 9;
     this.invertY = false;
     this.waterY = 0;
     this.groundY = 0;
@@ -46,9 +47,19 @@ export class PlayerController {
 
   // look: {x,y} in Pixeln; mods: {speedMul, canSprint, canJump, sprintHeld, jumpTap, crouchTap, aiming}
   updateLook(look) {
+    if (Math.abs(look.x) + Math.abs(look.y) > 0.5) this.lookIdle = 0;
     this.camYaw -= look.x * this.sens;
     this.camPitch -= look.y * this.sens * (this.invertY ? -1 : 1);
     this.camPitch = Math.max(-1.35, Math.min(1.25, this.camPitch));
+  }
+
+  // Kamera dreht sich beim Laufen sanft hinter die Figur (3. Person). heading = Blickrichtung des Körpers bzw. Reittiers.
+  followCamera(dt, heading, speed, ref = 4.4) {
+    this.lookIdle = (this.lookIdle ?? 9) + dt;
+    if (!this.camFollow || this.view === 'first' || speed < 0.6 || this.lookIdle < 0.9) return;
+    const d = Math.atan2(Math.sin(heading - this.camYaw), Math.cos(heading - this.camYaw));
+    if (Math.abs(d) > 2.5) return; // rückwärts laufen: Kamera nicht herumreißen
+    this.camYaw += d * (1 - Math.exp(-dt * 1.6 * (this.camFollowSpeed ?? 1) * Math.min(1, speed / ref)));
   }
 
   update(dt, move, mods) {

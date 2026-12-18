@@ -492,9 +492,11 @@ export class Creatures {
       // kleinere Jäger trauen sich nicht an großen Reittieren heran
       if (!(ctx.riding && ctx.rideSize > S.size + 1)) { c.target = 'player'; c.state = 'chase'; c.aggroUntil = g.clock + 30; this.react(c, 'player'); g.onAggro?.(c); return; }
     }
-    if (S.temper === 'revier' && sees && pd < S.aggro * stealth) {
-      if (!c.warned) { c.warned = true; c.action = 'roar'; c.actionTime = 0; g.sound?.creature?.(c.sp, 'bruell', { pos: c, scale: c.scale }); return; }
-      c.target = 'player'; c.state = 'chase'; c.aggroUntil = g.clock + 15; g.onAggro?.(c); return;
+    // Revier-Tiere (Triceratops, Stegosaurus, Ankylosaurus, Mammut): nur auf „Brutal“ verteidigen sie ihr Revier –
+    // und auch dann erst nach einer Drohung, wenn man trotzdem sehr nah bleibt. Sonst wehren sie sich nur, wenn man sie angreift.
+    if (S.temper === 'revier' && g.diff?.territorial && sees && pd < S.aggro * stealth) {
+      if (!c.warnedAt || g.clock - c.warnedAt > 20) { c.warnedAt = g.clock; c.action = 'roar'; c.actionTime = 0; g.sound?.creature?.(c.sp, 'bruell', { pos: c, scale: c.scale }); return; }
+      if (g.clock - c.warnedAt > 3 && pd < S.aggro * 0.6 * stealth) { c.target = 'player'; c.state = 'chase'; c.aggroUntil = g.clock + 12; g.onAggro?.(c); return; }
     }
     if ((S.temper === 'flucht' || S.temper === 'scheu') && sees && pd < S.sight * 0.55 * stealth && !(c.S.tame?.mode === 'passiv' && ctx.crouch && ctx.holdingFoodFor === c.sp)) { this.flee(c, 'player'); return; }
     // Jäger jagen Beute, Beute flieht vor Jägern

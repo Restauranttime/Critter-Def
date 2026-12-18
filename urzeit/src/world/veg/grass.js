@@ -140,7 +140,7 @@ if (uCov.w < 0.5) covDen *= smoothstep(0.12, 0.55, covPn + covDen * 0.45 - 0.2);
 else if (uCov.w < 1.5) covDen *= smoothstep(0.55, 0.8, covN(covXZ * 0.07 + 17.0)) * 1.4;
 vec2 covRel = covXZ - cameraPosition.xz;
 float covDist = length(covRel);
-float covRnd = fract(aGrid.z * 7.13 + covJ.x * 3.1);
+float covRnd = covH2(covC * 1.37 + vec2(11.1, 5.3)).x; // nur von der Weltzelle abhängig, sonst springt das Gras beim Laufen
 float covFade = smoothstep(uCov.y, uCov.y * 0.72, covDist);
 float covView = step(uCov2.z, dot(covRel / max(covDist, 1e-3), uCamF)) + step(covDist, 6.0);
 float covKeep = step(covRnd, covDen) * step(0.001, covFade) * min(covView, 1.0);
@@ -148,7 +148,7 @@ float covH = terrH(covXZ);
 float covSea = 0.0;
 if (uCov.w > 2.5 && covH < -0.3) covSea = 1.0;                   // Seegras statt Schilf
 float covSc = mix(uCov2.x, uCov2.y, fract(covRnd * 13.7 + covJ.y)) * covKeep * (0.35 + 0.65 * covFade) * (covSea > 0.5 ? 0.75 : 1.0);
-float covYaw = covJ.x * 6.2832 + aGrid.z * 3.0;
+float covYaw = covJ.x * 6.2832 + covRnd * 3.0;
 float covCs = cos(covYaw), covSn = sin(covYaw);
 objectNormal = vec3(covCs * objectNormal.x + covSn * objectNormal.z, objectNormal.y, -covSn * objectNormal.x + covCs * objectNormal.z);
 `;
@@ -199,7 +199,7 @@ function makeMaterial(U, cards) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + FRAG_PARS)
       .replace('#include <map_fragment>', cards
-        ? '{ vec4 A = texture(uVegAlb, vCovUv); diffuseColor.rgb *= A.rgb * vCovTint; diffuseColor.a = A.a; }'
+        ? '{ if (length(vViewPosition) < 0.9) discard; vec4 A = texture(uVegAlb, vCovUv); diffuseColor.rgb *= A.rgb * vCovTint; diffuseColor.a = A.a; }'
         : 'diffuseColor.rgb *= vCovTint;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>

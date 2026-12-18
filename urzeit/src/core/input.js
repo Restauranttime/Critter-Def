@@ -16,6 +16,8 @@ export class Input {
     this.stickRadius = 58;
     this.onStick = null;             // Rückruf zum Zeichnen des Sticks
     this.leftZone = 0.42;            // Anteil der Breite für den Lauf-Stick
+    this.fixedStick = true;          // Stick bleibt an seinem Platz (sonst dort, wo der Daumen aufsetzt)
+    this.stickHome = null;           // () => {x, y}: Mitte des festen Sticks (von der Oberfläche)
     this.enabled = true;
     el.addEventListener('touchstart', (e) => this._ts(e), { passive: false });
     el.addEventListener('touchmove', (e) => this._tm(e), { passive: false });
@@ -52,8 +54,11 @@ export class Input {
       if (t.target !== this.el) continue;
       e.preventDefault();
       const leftSide = t.clientX < window.innerWidth * this.leftZone;
-      if (leftSide && !this.stick) {
-        this.stick = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY, t0: performance.now() };
+      const home = this.fixedStick ? this.stickHome?.() : null;
+      // fester Stick: nur Berührungen in seiner Nähe steuern das Laufen, der Rest der linken Seite dreht die Kamera
+      const onStick = home ? Math.hypot(t.clientX - home.x, t.clientY - home.y) < this.stickRadius * 2.4 : leftSide;
+      if (onStick && !this.stick) {
+        this.stick = { id: t.identifier, ox: home ? home.x : t.clientX, oy: home ? home.y : t.clientY, x: t.clientX, y: t.clientY, t0: performance.now(), fixed: !!home };
         if (this.autoRun) this.autoRun = false;
         this.onStick?.(this.stick);
       } else if (!this.lookTouch) {
@@ -68,7 +73,7 @@ export class Input {
         this.stick.x = t.clientX; this.stick.y = t.clientY;
         // Stick-Mitte folgt, wenn man weit über den Rand zieht
         const dx = this.stick.x - this.stick.ox, dy = this.stick.y - this.stick.oy, d = Math.hypot(dx, dy), R = this.stickRadius;
-        if (d > R * 1.25) { this.stick.ox += dx / d * (d - R * 1.25); this.stick.oy += dy / d * (d - R * 1.25); }
+        if (!this.stick.fixed && d > R * 1.25) { this.stick.ox += dx / d * (d - R * 1.25); this.stick.oy += dy / d * (d - R * 1.25); }
         this.onStick?.(this.stick);
       } else if (this.lookTouch && t.identifier === this.lookTouch.id) {
         e.preventDefault();
