@@ -515,9 +515,10 @@ export class Creatures {
         const r = this.rnd();
         if (r < 0.45) {
           c.state = 'wander';
-          const a = this.rnd() * Math.PI * 2, rr = 10 + this.rnd() * (25 + S.size * 6);
-          let hx = c.home.x, hz = c.home.z;
-          if (S.flyer) rr * 2;
+          const a = this.rnd() * Math.PI * 2;
+          let rr = 10 + this.rnd() * (25 + S.size * 6);
+          const hx = c.home.x, hz = c.home.z;
+          if (S.flyer) rr *= 2.5;
           c.goal = { x: hx + Math.cos(a) * rr, z: hz + Math.sin(a) * rr };
           c.timer = 6 + this.rnd() * 10;
         } else if (r < 0.8) { c.state = 'graze'; c.goal = null; c.timer = 4 + this.rnd() * 8; c.action = S.diet === 'pflanzen' && this.rnd() < 0.7 ? 'eat' : 'idle'; c.actionTime = 0; }
