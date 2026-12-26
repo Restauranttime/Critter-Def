@@ -1,6 +1,6 @@
 # We Need More Rockets
 
-3D-Incremental-Game für PC. Du gründest in einer Garage die Raketenfirma **Himmelfahrt GmbH** (Firmenname ist ein Vorschlag). Am Ende startet sie so viele Raketen, dass das Universum neu beginnen muss.
+3D-Incremental-Game für PC. Du gründest in einer Garage die Raketenfirma **Himmelfahrt GmbH** (englische Fassung: **Thrust Issues Inc.**). Am Ende startet sie so viele Raketen, dass das Universum neu beginnen muss.
 
 **Festgelegt:** nur PC · 3D · 5 bis 10 Stunden · langsamer Anfang, völlige Eskalation · Urknall als Finale · schwarzer Humor · Deutsch und Englisch · wird veröffentlicht
 **Vorschlag, noch offen:** alles Übrige in diesem Dokument, vor allem Zahlen, Namen und Engine
@@ -72,7 +72,7 @@ Erzählt wird über Firmenmails, Nachrichtenticker und Beschreibungstexte. Nicht
 
 **Running Gag:** Auf jedes Problem antwortet die Firma mit dem Spieltitel. „Uns geht die Erde aus.“ – „We need more rockets.“ Der Satz bleibt auch in der deutschen Fassung englisch.
 
-**Zwei Sprachen:** Witze werden nicht wörtlich übersetzt, sondern in jeder Sprache neu geschrieben. Wortspiele wie „Himmelfahrt GmbH“ brauchen ein eigenes englisches Gegenstück.
+**Zwei Sprachen:** Witze werden nicht wörtlich übersetzt, sondern in jeder Sprache neu geschrieben. So heißt die Firma auf Deutsch „Himmelfahrt GmbH“ und auf Englisch „Thrust Issues Inc.“ (trust issues + thrust). Englische Firmenmails enden immer mit „Blast regards“.
 
 ## 6. Startwerte fürs Balancing
 
@@ -151,5 +151,5 @@ Von Anfang an beachten: Lizenzen aller Klänge, Schriften und Modelle notieren. 
 ## 12. Noch offen
 
 - Titel vor der Steam-Seite gründlich prüfen, auch im Markenregister (bisher nur eine kurze Websuche)
-- Firmenname im Spiel, deutsch und englisch
+- Prüfen, ob die Firmennamen „Himmelfahrt GmbH“ und „Thrust Issues Inc.“ schon vergeben sind
 - Preis
