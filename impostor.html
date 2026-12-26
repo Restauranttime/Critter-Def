@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Impostor Fußball</title>
+<meta name="claude:search" content="Ein Partyspiel für ein Handy, das im Kreis weitergegeben wird. Alle sehen denselben Fußballer auf einem Trikot, nur der Impostor nicht. Danach Hinweise geben, abstimmen und per roter Karte rauswerfen. Fußballrasen, weiße Trikots, Punktestand. Auch bekannt als Imposter, Undercover oder Spyfall mit Fußballern.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!--pwa-->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Impostor">
+<meta name="theme-color" content="#0b6b35">
+<link rel="apple-touch-icon" href="impostor-icon-180.png">
+<link rel="icon" type="image/png" href="impostor-icon-192.png">
+<link rel="manifest" href="impostor.webmanifest">
+<!--/pwa-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:dark;--g:#0b6b35;--g2:#0d763b;--deep:#053d1e;--ink:#fff;--y:#ffe03a;--r:#e3202b}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;background-color:var(--g)}
+body{margin:0;background:repeating-linear-gradient(var(--g) 0 90px,var(--g2) 90px 180px);color:var(--ink);font:500 17px/1.5 Barlow,Arial,sans-serif;overflow-x:clip}
+main{max-width:640px;min-height:100%;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
+section{display:flex;flex-direction:column;gap:18px}
+h1,h2{font:800 44px/1.05 "Barlow Condensed",Impact,sans-serif;margin:0;text-wrap:balance}
+h3{font:700 24px/1.1 "Barlow Condensed",Impact,sans-serif;margin:0 0 8px}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;padding:8px 16px;background:var(--deep);cursor:pointer;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--y);color:#1c1a00;font:800 26px/1 "Barlow Condensed",Impact,sans-serif;min-height:62px;width:100%}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;background:var(--deep);padding:8px 10px}
+::placeholder{color:#b9dcc7;opacity:1}
+.mid{text-align:center;align-items:center}
+.box{background:var(--deep);border-radius:14px;padding:16px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+#team{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:14px 10px;padding:18px 12px;border:3px solid #ffffffb0;border-radius:4px}
+#team div{position:relative}#team svg{display:block;width:76%;margin:0 auto -4px}
+#team input{text-align:center;font-size:16px;padding:6px 4px}
+#team .x{position:absolute;right:-6px;top:-8px;width:44px;min-height:44px;padding:0;background:none;font-size:24px}
+#plus{min-height:110px;background:#053d1e80;font-size:17px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button[aria-pressed=true]{background:#fff;color:#053d1e}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opts label{font-size:15px}
+</style>
+<section id="setup">
+<h1>Impostor Fußball</h1>
+<p>Alle sehen denselben Fußballer. Nur der Impostor nicht und muss bluffen.</p>
+<div id="team"></div>
+<div><h3>Welche Fußballer?</h3><div class="chips" id="packs"></div></div>
+<label id="ownbox">Eigene Fußballer, mit Beistrich getrennt<textarea id="own" rows="3" placeholder="z. B. Kicker aus eurem Dorfverein"></textarea></label>
+<div class="opts">
+<label>Impostor<select id="imps"></select></label>
+<label>Tipp für ihn<select id="tip"><option value="0">Keiner</option><option value="1">Position</option><option value="2">Position + Land</option></select></label>
+<label>Zeit<select id="mins"><option value="2">2 Min.</option><option value="3">3 Min.</option><option value="5">5 Min.</option><option value="0">Ohne</option></select></label>
+</div>
+<p id="err" role="alert" hidden></p>
+<button class="go" id="start">Anpfiff</button>
+</section>
+
+<style>
+#shirt{width:min(100%,360px);background:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#shirt svg{display:block;width:100%;pointer-events:none;filter:drop-shadow(0 12px 0 #04321866)}
+</style>
+<section id="deal" class="mid" hidden>
+<h2 id="who"></h2>
+<button id="shirt" aria-describedby="hold"></button>
+<p id="hold">Trikot gedrückt halten. Beim Loslassen ist der Name wieder weg.</p>
+<button class="go" id="next" disabled></button>
+</section>
+
+<style>#clock{font:800 112px/1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums}#clock.out{color:var(--y)}</style>
+<section id="talk" class="mid" hidden>
+<h2 id="first"></h2>
+<div class="box"><div id="clock" role="timer"></div><button id="pause">Pause</button></div>
+<p>Reihum sagt jeder ein Wort zum Fußballer. Nicht zu eindeutig, sonst errät ihn der Impostor.</p>
+<button class="go" id="tovote">Abstimmen</button>
+</section>
+
+<style>
+#sus{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:100%}
+#sus button{min-height:84px;font-size:19px;overflow-wrap:anywhere}
+#sus button[aria-pressed=true]{background:var(--r)}
+</style>
+<section id="vote" class="mid" hidden>
+<h2>Wer sieht Rot?</h2><p id="votep"></p>
+<div id="sus"></div>
+<button class="go" id="send">Rote Karte zeigen</button>
+<button id="back">Zurück zur Diskussion</button>
+</section>
+
+<style>
+#card{width:148px;height:206px;border-radius:12px;background:linear-gradient(135deg,#f0353f 50%,var(--r) 50%);transform:rotate(-7deg);box-shadow:10px 12px 0 #04321880;margin:8px 0 12px}
+#card.w{background:linear-gradient(135deg,#ffea70 50%,var(--y) 50%)}
+#table div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff30;text-align:left;overflow-wrap:anywhere}
+#guess{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.star{font:800 40px/1.05 "Barlow Condensed",Impact,sans-serif}
+</style>
+<section id="end" class="mid" hidden>
+<div id="card" aria-hidden="true"></div>
+<h2 id="verdict"></h2>
+<p id="etext"></p>
+<div class="box" id="sol"><p>Gesucht war</p><p class="star" id="star"></p><p id="starinfo"></p></div>
+<button class="go" id="open">Fußballer aufdecken</button>
+<div id="guess"><button id="right">Richtig erraten</button><button id="wrong">Falsch geraten</button></div>
+<div class="box" id="table"></div>
+<button class="go" id="again">Nächste Runde</button>
+<button id="menu">Spieler und Einstellungen</button>
+</section>
+</main>
+<script>
+{
+const T='Tor',A='Abwehr',M='Mittelfeld',S='Angriff';
+const P={
+'Stars':[['Kylian Mbappé',S,'Frankreich'],['Erling Haaland',S,'Norwegen'],['Lionel Messi',S,'Argentinien'],['Cristiano Ronaldo',S,'Portugal'],['Vinícius Júnior',S,'Brasilien'],['Jude Bellingham',M,'England'],['Lamine Yamal',S,'Spanien'],['Pedri',M,'Spanien'],['Rodri',M,'Spanien'],['Mohamed Salah',S,'Ägypten'],['Kevin De Bruyne',M,'Belgien'],['Harry Kane',S,'England'],['Robert Lewandowski',S,'Polen'],['Neymar',S,'Brasilien'],['Luka Modrić',M,'Kroatien'],['Virgil van Dijk',A,'Niederlande'],['Bukayo Saka',S,'England'],['Phil Foden',M,'England'],['Ousmane Dembélé',S,'Frankreich'],['Achraf Hakimi',A,'Marokko'],['Florian Wirtz',M,'Deutschland'],['Jamal Musiala',M,'Deutschland'],['Heung-min Son',S,'Südkorea'],['Thibaut Courtois',T,'Belgien'],['Alisson',T,'Brasilien'],['Gianluigi Donnarumma',T,'Italien'],['Declan Rice',M,'England'],['Raphinha',S,'Brasilien'],['Victor Osimhen',S,'Nigeria'],['Lautaro Martínez',S,'Argentinien']],
+'Legenden':[['Pelé',S,'Brasilien'],['Diego Maradona',M,'Argentinien'],['Johan Cruyff',S,'Niederlande'],['Franz Beckenbauer',A,'Deutschland'],['Zinédine Zidane',M,'Frankreich'],['Ronaldinho',M,'Brasilien'],['Ronaldo Nazário',S,'Brasilien'],['Thierry Henry',S,'Frankreich'],['Paolo Maldini',A,'Italien'],['Gianluigi Buffon',T,'Italien'],['Andrea Pirlo',M,'Italien'],['Francesco Totti',S,'Italien'],['Xavi',M,'Spanien'],['Andrés Iniesta',M,'Spanien'],['Iker Casillas',T,'Spanien'],['Sergio Ramos',A,'Spanien'],['Zlatan Ibrahimović',S,'Schweden'],['Didier Drogba',S,'Elfenbeinküste'],['Samuel Eto’o',S,'Kamerun'],['Steven Gerrard',M,'England'],['Frank Lampard',M,'England'],['David Beckham',M,'England'],['Miroslav Klose',S,'Deutschland'],['Gerd Müller',S,'Deutschland'],['Lothar Matthäus',M,'Deutschland'],['Roberto Carlos',A,'Brasilien'],['Kaká',M,'Brasilien'],['Luís Figo',M,'Portugal'],['Marco van Basten',S,'Niederlande'],['Lew Jaschin',T,'Sowjetunion']],
+'Österreich':[['David Alaba',A],['Marko Arnautović',S],['Marcel Sabitzer',M],['Konrad Laimer',M],['Christoph Baumgartner',M],['Michael Gregoritsch',S],['Kevin Danso',A],['Philipp Lienhart',A],['Stefan Posch',A],['Nicolas Seiwald',M],['Xaver Schlager',M],['Patrick Wimmer',S],['Romano Schmid',M],['Alexander Schlager',T],['Patrick Pentz',T],['Hans Krankl',S],['Toni Polster',S],['Herbert Prohaska',M],['Andreas Herzog',M],['Bruno Pezzey',A],['Matthias Sindelar',S],['Ernst Happel',A],['Marc Janko',S],['Martin Harnik',S],['Zlatko Junuzović',M],['Julian Baumgartlinger',M],['Aleksandar Dragović',A],['Christian Fuchs',A],['Martin Hinteregger',A],['Andreas Ivanschitz',M]].map(x=>[...x,'Österreich']),
+'Bayern':[['Manuel Neuer',T,'Deutschland'],['Thomas Müller',S,'Deutschland'],['Philipp Lahm',A,'Deutschland'],['Bastian Schweinsteiger',M,'Deutschland'],['Arjen Robben',S,'Niederlande'],['Franck Ribéry',S,'Frankreich'],['Oliver Kahn',T,'Deutschland'],['Harry Kane',S,'England'],['Jamal Musiala',M,'Deutschland'],['Joshua Kimmich',M,'Deutschland'],['Leon Goretzka',M,'Deutschland'],['Alphonso Davies',A,'Kanada'],['Michael Olise',S,'Frankreich'],['Dayot Upamecano',A,'Frankreich'],['Robert Lewandowski',S,'Polen'],['David Alaba',A,'Österreich'],['Jérôme Boateng',A,'Deutschland'],['Toni Kroos',M,'Deutschland'],['Mario Gómez',S,'Deutschland'],['Luca Toni',S,'Italien'],['Mehmet Scholl',M,'Deutschland'],['Stefan Effenberg',M,'Deutschland'],['Giovane Élber',S,'Brasilien'],['Lúcio',A,'Brasilien'],['Mark van Bommel',M,'Niederlande'],['Serge Gnabry',S,'Deutschland']],
+'Man United':[['Wayne Rooney',S,'England'],['Cristiano Ronaldo',S,'Portugal'],['Ryan Giggs',M,'Wales'],['Paul Scholes',M,'England'],['David Beckham',M,'England'],['Eric Cantona',S,'Frankreich'],['Roy Keane',M,'Irland'],['Rio Ferdinand',A,'England'],['Nemanja Vidić',A,'Serbien'],['Patrice Evra',A,'Frankreich'],['Gary Neville',A,'England'],['Peter Schmeichel',T,'Dänemark'],['Edwin van der Sar',T,'Niederlande'],['David de Gea',T,'Spanien'],['Bruno Fernandes',M,'Portugal'],['Marcus Rashford',S,'England'],['Paul Pogba',M,'Frankreich'],['Ruud van Nistelrooy',S,'Niederlande'],['Robin van Persie',S,'Niederlande'],['Ole Gunnar Solskjær',S,'Norwegen'],['George Best',S,'Nordirland'],['Bobby Charlton',M,'England'],['Carlos Tévez',S,'Argentinien'],['Dimitar Berbatow',S,'Bulgarien'],['Casemiro',M,'Brasilien'],['Harry Maguire',A,'England'],['Kobbie Mainoo',M,'England']],
+'Atlético':[['Antoine Griezmann',S,'Frankreich'],['Koke',M,'Spanien'],['Jan Oblak',T,'Slowenien'],['Diego Godín',A,'Uruguay'],['Fernando Torres',S,'Spanien'],['Diego Costa',S,'Spanien'],['Radamel Falcao',S,'Kolumbien'],['Sergio Agüero',S,'Argentinien'],['Diego Forlán',S,'Uruguay'],['Diego Simeone',M,'Argentinien'],['Luis Suárez',S,'Uruguay'],['João Félix',S,'Portugal'],['Julián Álvarez',S,'Argentinien'],['José Giménez',A,'Uruguay'],['Saúl Ñíguez',M,'Spanien'],['Gabi',M,'Spanien'],['Filipe Luís',A,'Brasilien'],['Juanfran',A,'Spanien'],['Arda Turan',M,'Türkei'],['Thibaut Courtois',T,'Belgien'],['Marcos Llorente',M,'Spanien'],['Rodrigo De Paul',M,'Argentinien'],['Álvaro Morata',S,'Spanien'],['Yannick Carrasco',S,'Belgien'],['Alexander Sørloth',S,'Norwegen'],['David Villa',S,'Spanien']],
+'Eigene':[]};
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const rnd=n=>Math.floor(Math.random()*n),KEY='impostor-fussball';
+let G={v:'setup',team:Array.from({length:4},()=>({n:'',p:0})),packs:['Stars'],own:'',imps:1,tip:'1',mins:'3',used:[],scored:false},tick=0;
+const name=i=>G.team[i].n.trim()||'Spieler '+(i+1);
+const list=a=>a.map(name).join(' und ');
+const save=()=>{try{const{team,packs,own,imps,tip,mins,used}=G;localStorage.setItem(KEY,JSON.stringify({team,packs,own,imps,tip,mins,used}))}catch{}};
+const fit=(s,max,w=430)=>Math.min(max,w/Math.max(4,s.length));
+const jersey=(num,top,sub='')=>`<svg viewBox="0 0 300 300" aria-hidden="true"><path fill="#fff" d="M105 18Q150 44 195 18L238 34 292 108 246 142 230 122V286Q150 300 70 286V122L54 142 8 108 62 34Z"/><path fill="#d5e3da" d="M230 122V286Q214 290 196 291 212 200 206 70L238 34 292 108 246 142Z"/><path fill="none" stroke="#e3202b" stroke-width="9" d="M105 18Q150 44 195 18M13 104l45 34M287 104l-45 34"/><g text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" fill="#053d1e"><text x="150" y="98" font-size="${fit(top,38)}">${esc(top)}</text><text x="150" y="${sub?214:236}" font-size="${sub?122:158}">${num}</text><text x="150" y="258" font-size="${fit(sub,23,290)}">${esc(sub)}</text></g></svg>`;
+
+function show(v){G.v=v;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==v;scrollTo(0,0);draw[v]()}
+const maxI=()=>Math.max(1,Math.floor((G.team.length-1)/2));
+const draw={
+ setup(){
+  $('team').innerHTML=G.team.map((t,i)=>`<div>${jersey(i+1,'')}<input id="n${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Name von Spieler ${i+1}" placeholder="Spieler ${i+1}" value="${esc(t.n)}">${G.team.length>3?`<button class="x" data-x="${i}" aria-label="${esc(name(i))} entfernen">×</button>`:''}</div>`).join('')+(G.team.length<15?'<button id="plus">Spieler dazu</button>':'');
+  $('packs').innerHTML=Object.keys(P).map(k=>`<button data-k="${k}" aria-pressed="${G.packs.includes(k)}">${k}</button>`).join('');
+  $('ownbox').hidden=!G.packs.includes('Eigene');$('own').value=G.own;
+  G.imps=Math.min(G.imps,maxI());
+  $('imps').innerHTML=Array.from({length:maxI()},(_,i)=>`<option>${i+1}</option>`).join('');
+  $('imps').value=G.imps;$('tip').value=G.tip;$('mins').value=G.mins;save()},
+ deal(){
+  $('who').textContent=name(G.turn)+', du bist dran';hide();
+  $('next').disabled=!G.seen;
+  $('next').textContent=G.turn+1<G.team.length?'Weiter an '+name(G.turn+1):'Diskussion starten'},
+ talk(){$('first').textContent=name(G.first)+' fängt an';clock()},
+ vote(){
+  $('votep').textContent=G.imps>1?`Wählt gemeinsam ${G.imps} Verdächtige.`:'Einigt euch auf einen Verdächtigen.';
+  $('sus').innerHTML=G.team.map((_,i)=>`<button data-s="${i}" aria-pressed="${G.pick.includes(i)}">${esc(name(i))}</button>`).join('');
+  $('send').disabled=G.pick.length!==G.imps},
+ end(){
+  const hit=G.pick.every(i=>G.bad.includes(i)),many=G.imps>1,open=!hit||G.open;
+  $('card').className=hit?'':'w';
+  $('verdict').textContent=G.scored&&G.guessed?'Der Impostor rettet sich':hit?(many?'Impostoren erwischt':'Impostor erwischt'):'Falsche Entscheidung';
+  $('etext').textContent=hit?(G.scored?(G.guessed?`${list(G.bad)} bekommt den Punkt.`:'Alle anderen bekommen einen Punkt.'):`${list(G.bad)}: letzte Chance! Sag laut, welcher Fußballer gesucht war.`):`Impostor: ${list(G.bad)}. Dafür gibt es ${many?'je ':''}2 Punkte.`;
+  $('sol').hidden=!open;$('star').textContent=G.word[0];$('starinfo').textContent=G.word.slice(1).filter(Boolean).join(', ');
+  $('open').hidden=open;$('guess').hidden=!open||G.scored;
+  $('table').hidden=$('again').hidden=$('menu').hidden=!G.scored;
+  $('table').innerHTML='<h3>Punktestand</h3>'+G.team.map((t,i)=>[t.p,i]).sort((a,b)=>b[0]-a[0]).map(([p,i])=>`<div><span>${esc(name(i))}</span><b>${p}</b></div>`).join('');save()}
+};
+function pool(){
+ const m=new Map;
+ for(const k of G.packs)for(const w of k==='Eigene'?G.own.split(/[,;\n]/).map(s=>[s.trim(),'','']).filter(w=>w[0]):P[k])if(!m.has(w[0]))m.set(w[0],w);
+ return[...m.values()]}
+function round(){
+ const all=pool();
+ if(!all.length){show('setup');$('err').hidden=false;$('err').textContent='Wähle mindestens eine Gruppe oder trage eigene Fußballer ein.';return}
+ $('err').hidden=true;
+ let free=all.filter(w=>!G.used.includes(w[0]));
+ if(!free.length){G.used=G.used.filter(n=>!all.some(w=>w[0]===n));free=all}
+ G.word=free[rnd(free.length)];G.used.push(G.word[0]);
+ G.imps=Math.min(G.imps,maxI());G.bad=[];
+ while(G.bad.length<G.imps){const i=rnd(G.team.length);if(!G.bad.includes(i))G.bad.push(i)}
+ Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],open:false,scored:false,guessed:false,left:G.mins*60,until:0});
+ save();show('deal')}
+const hide=()=>{$('shirt').innerHTML=jersey(G.turn+1,name(G.turn));$('shirt').setAttribute('aria-label','Trikot gedrückt halten')};
+function peek(){
+ const bad=G.bad.includes(G.turn),[w,pos,land]=G.word;
+ const info=(bad?[+G.tip>0&&pos,G.tip==='2'&&land]:[pos,land]).filter(Boolean).join(', ');
+ $('shirt').innerHTML=jersey(bad?'?':G.turn+1,bad?'IMPOSTOR':w,info||(bad?'Kein Tipp':' '));
+ $('shirt').setAttribute('aria-label',(bad?'Du bist der Impostor. ':w+'. ')+info);
+ G.seen=true;$('next').disabled=false}
+const rest=()=>G.until?Math.max(0,Math.ceil((G.until-Date.now())/1000)):G.left;
+function clock(){
+ clearInterval(tick);const f=()=>{
+  if(G.v!=='talk')return clearInterval(tick);
+  const s=rest(),free=G.mins==='0';
+  $('clock').textContent=free?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('clock').classList.toggle('out',!free&&!s);
+  $('pause').hidden=free||!s;$('pause').textContent=G.until?'Pause':'Weiter'};
+ f();tick=setInterval(f,250)}
+function score(ok){G.guessed=ok;G.scored=true;G.team.forEach((t,i)=>{if(G.bad.includes(i)===ok)t.p++});draw.end()}
+
+$('team').addEventListener('input',e=>{G.team[e.target.dataset.i].n=e.target.value;save()});
+$('team').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='plus'){G.team.push({n:'',p:0});draw.setup();$('n'+(G.team.length-1)).focus()}else{G.team.splice(+b.dataset.x,1);draw.setup()}});
+$('packs').onclick=e=>{const k=e.target.dataset.k;if(!k)return;G.packs=G.packs.includes(k)?G.packs.filter(x=>x!==k):[...G.packs,k];$('err').hidden=true;draw.setup()};
+$('own').oninput=e=>{G.own=e.target.value;save()};
+$('imps').onchange=e=>{G.imps=+e.target.value;save()};
+$('tip').onchange=e=>{G.tip=e.target.value;save()};
+$('mins').onchange=e=>{G.mins=e.target.value;save()};
+$('start').onclick=$('again').onclick=round;$('menu').onclick=()=>show('setup');
+const sh=$('shirt');
+sh.onpointerdown=e=>{e.preventDefault();sh.focus({preventScroll:true});try{sh.setPointerCapture(e.pointerId)}catch{}peek()};
+for(const x of['pointerup','pointercancel','lostpointercapture','blur'])sh.addEventListener(x,()=>G.v==='deal'&&hide());
+sh.oncontextmenu=e=>e.preventDefault();
+sh.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)peek()}};
+sh.onkeyup=()=>hide();
+document.addEventListener('visibilitychange',()=>document.hidden&&G.v==='deal'&&hide());
+$('next').onclick=()=>{if(G.turn+1<G.team.length){G.turn++;G.seen=false;draw.deal()}else{G.until=G.left?Date.now()+G.left*1000:0;show('talk')}};
+$('pause').onclick=()=>{if(G.until){G.left=rest();G.until=0}else G.until=Date.now()+G.left*1000;clock()};
+$('tovote').onclick=()=>{G.left=rest();G.until=0;show('vote')};
+$('back').onclick=()=>{G.until=G.left?Date.now()+G.left*1000:0;show('talk')};
+$('sus').onclick=e=>{const s=e.target.dataset.s;if(s==null)return;const i=+s;
+ G.pick=G.pick.includes(i)?G.pick.filter(x=>x!==i):[...G.pick,i].slice(-G.imps);draw.vote()};
+$('send').onclick=()=>{if(!G.pick.every(i=>G.bad.includes(i))){G.scored=true;for(const i of G.bad)G.team[i].p+=2}show('end')};
+$('open').onclick=()=>{G.open=true;draw.end()};
+$('right').onclick=()=>score(true);$('wrong').onclick=()=>score(false);
+
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.team)&&s.team.length>2)Object.assign(G,s)}catch{}
+const hot=window.claude?.hot,boot=d=>{if(d&&d.team)Object.assign(G,d);show(G.v)};
+hot?.snapshot?.(()=>G);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
