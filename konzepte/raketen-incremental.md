@@ -1,8 +1,8 @@
-# Himmelfahrt GmbH (Arbeitstitel)
+# We Need More Rockets
 
-3D-Incremental-Game für PC. Du gründest in einer Garage eine Raketenfirma. Am Ende startet sie so viele Raketen, dass das Universum neu beginnen muss.
+3D-Incremental-Game für PC. Du gründest in einer Garage die Raketenfirma **Himmelfahrt GmbH** (Firmenname ist ein Vorschlag). Am Ende startet sie so viele Raketen, dass das Universum neu beginnen muss.
 
-**Festgelegt:** nur PC · 3D · 5 bis 10 Stunden · langsamer Anfang, völlige Eskalation · Urknall als Finale · schwarzer Humor
+**Festgelegt:** nur PC · 3D · 5 bis 10 Stunden · langsamer Anfang, völlige Eskalation · Urknall als Finale · schwarzer Humor · Deutsch und Englisch · wird veröffentlicht
 **Vorschlag, noch offen:** alles Übrige in diesem Dokument, vor allem Zahlen, Namen und Engine
 
 ## 1. Leitideen
@@ -70,6 +70,10 @@ Trockene Firmensprache trifft auf völligen Kontrollverlust. Zielscheibe sind Ko
 
 Erzählt wird über Firmenmails, Nachrichtenticker und Beschreibungstexte. Nichts davon hält das Spiel an.
 
+**Running Gag:** Auf jedes Problem antwortet die Firma mit dem Spieltitel. „Uns geht die Erde aus.“ – „We need more rockets.“ Der Satz bleibt auch in der deutschen Fassung englisch.
+
+**Zwei Sprachen:** Witze werden nicht wörtlich übersetzt, sondern in jeder Sprache neu geschrieben. Wortspiele wie „Himmelfahrt GmbH“ brauchen ein eigenes englisches Gegenstück.
+
 ## 6. Startwerte fürs Balancing
 
 Ungetestet; der Balancing-Agent muss sie mit Simulationen prüfen.
@@ -92,6 +96,7 @@ Alle Werte bleiben unter 10^300. Damit reichen normale 64-Bit-Kommazahlen, eine 
 - **Masse:** einzelne Raketen bis Phase 3, danach MultiMesh-Schwärme, dann Shader-Lichtspuren
 - **Leistungsziel:** 60 Bilder pro Sekunde in 1080p auf einem Mittelklasse-PC
 - **Bedienung:** Maus und Tastatur, Mausrad-Zoom, Tooltips mit genauen Zahlen, Kaufmenge 1/10/Max
+- **Sprachen:** Deutsch und Englisch ab dem ersten Tag über Godots Übersetzungssystem. Kein sichtbarer Text steht direkt im Code; Zahlenformate richten sich nach der Sprache.
 - **Barrierearm:** Kamerawackeln und Blitze abschaltbar
 
 **Wichtigste Regel:** Die Simulation läuft ohne Grafik. Die 3D-Welt zeigt nur ihren Zustand an. So kann ein Skript den ganzen Durchlauf in Sekunden testen.
@@ -108,7 +113,7 @@ Jeder Agent hat eine Aufgabe und schreibt nur in seinen Ordnern.
 | 3D-Modelle | Blender-Skripte, Export | `blender/`, `assets/models/` |
 | Welt und Effekte | Szenen, Kamera, Partikel, Shader | `world/`, `vfx/` |
 | Oberfläche | Menüs, Tooltips, Statistiken | `ui/` |
-| Texte | Mails, Ticker, Beschreibungen | `texts/` |
+| Texte | Mails, Ticker, Beschreibungen, jeweils Deutsch und Englisch | `texts/` |
 | Sound | freie Klänge auswählen, einbauen, Lizenzen notieren | `audio/` |
 | Tester | Tests, Leistung, Fehlerberichte; behebt nichts selbst | `tests/` |
 
@@ -135,8 +140,16 @@ Erster Auftrag:
 
 > Lies `docs/konzept.md`. Richte ein Godot-4-Projekt mit der Ordnerstruktur aus Abschnitt 8 ein und lege die Schnittstellen in `docs/schnittstellen.md` fest. Setze dann nur Schritt 1 des Fahrplans um: die Simulation für Phase 1 und 2 ohne Grafik, mit einem Skript, das einen Durchlauf simuliert und die Dauer jeder Phase ausgibt.
 
-## 11. Noch offen
+## 11. Veröffentlichung
 
-- Endgültiger Name (vor einer Veröffentlichung prüfen, ob er frei ist)
-- Nur Deutsch oder auch Englisch? Für Steam wäre Englisch sinnvoll.
-- Veröffentlichung: privat, itch.io oder Steam
+1. **Demo:** Phase 1 und 2 auf itch.io, um früh Rückmeldungen zu bekommen
+2. **Steam-Seite:** sobald Phase 1 in Endqualität steht (Schritt 3), damit sich Wunschlisten sammeln
+3. **Vollversion:** Steam, eventuell zusätzlich itch.io
+
+Von Anfang an beachten: Lizenzen aller Klänge, Schriften und Modelle notieren. Steam fragt Angaben zu KI-erzeugten Inhalten ab; die aktuellen Regeln und Gebühren vor dem Einreichen nachlesen.
+
+## 12. Noch offen
+
+- Titel vor der Steam-Seite gründlich prüfen, auch im Markenregister (bisher nur eine kurze Websuche)
+- Firmenname im Spiel, deutsch und englisch
+- Preis
