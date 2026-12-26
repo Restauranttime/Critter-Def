@@ -45,7 +45,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 #plus{min-height:110px;background:#053d1e80;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button[aria-pressed=true]{background:#fff;color:#053d1e}
-.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .opts label{font-size:15px}
 </style>
 <section id="setup">
@@ -58,6 +58,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 <label>Impostor<select id="imps"></select></label>
 <label>Tipp für ihn<select id="tip"><option value="0">Keiner</option><option value="1">Position</option><option value="2">Position + Land</option></select></label>
 <label>Zeit<select id="mins"><option value="2">2 Min.</option><option value="3">3 Min.</option><option value="5">5 Min.</option><option value="0">Ohne</option></select></label>
+<label>Sonderrunden<select id="extra"><option value="1">Alle 7 bis 10 Runden</option><option value="0">Aus</option></select></label>
 </div>
 <p id="err" role="alert" hidden></p>
 <button class="go" id="start">Anpfiff</button>
@@ -86,6 +87,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 #sus{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:100%}
 #sus button{min-height:84px;font-size:19px;overflow-wrap:anywhere}
 #sus button[aria-pressed=true]{background:var(--r)}
+#sus [data-s=x]{grid-column:1/-1;min-height:60px;background:none;border:2px solid #ffffffb0}
 </style>
 <section id="vote" class="mid" hidden>
 <h2>Wer sieht Rot?</h2><p id="votep"></p>
@@ -97,7 +99,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 <style>
 #card{width:148px;height:206px;border-radius:12px;background:linear-gradient(135deg,#f0353f 50%,var(--r) 50%);transform:rotate(-7deg);box-shadow:10px 12px 0 #04321880;margin:8px 0 12px}
 #card.w{background:linear-gradient(135deg,#ffea70 50%,var(--y) 50%)}
-#table div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff30;text-align:left;overflow-wrap:anywhere}
+.tab div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff30;text-align:left;overflow-wrap:anywhere}
 #guess{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
 .star{font:800 40px/1.05 "Barlow Condensed",Impact,sans-serif}
 </style>
@@ -106,9 +108,10 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 <h2 id="verdict"></h2>
 <p id="etext"></p>
 <div class="box" id="sol"><p>Gesucht war</p><p class="star" id="star"></p><p id="starinfo"></p></div>
+<div class="box tab" id="all"></div>
 <button class="go" id="open">Fußballer aufdecken</button>
 <div id="guess"><button id="right">Richtig erraten</button><button id="wrong">Falsch geraten</button></div>
-<div class="box" id="table"></div>
+<div class="box tab" id="table"></div>
 <button class="go" id="again">Nächste Runde</button>
 <button id="menu">Spieler und Einstellungen</button>
 </section>
@@ -126,15 +129,19 @@ const P={
 'Eigene':[]};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const rnd=n=>Math.floor(Math.random()*n),KEY='impostor-fussball';
-let G={v:'setup',team:Array.from({length:4},()=>({n:'',p:0})),packs:['Stars'],own:'',imps:1,tip:'1',mins:'3',used:[],scored:false},tick=0;
+let G={v:'setup',team:Array.from({length:4},()=>({n:'',p:0})),packs:['Stars'],own:'',imps:1,tip:'1',mins:'3',used:[],scored:false,extra:'1',next:7+Math.floor(Math.random()*4),last:'',kind:'',words:null,claim:false},tick=0;
 const name=i=>G.team[i].n.trim()||'Spieler '+(i+1);
 const list=a=>a.map(name).join(' und ');
-const save=()=>{try{const{team,packs,own,imps,tip,mins,used}=G;localStorage.setItem(KEY,JSON.stringify({team,packs,own,imps,tip,mins,used}))}catch{}};
+const save=()=>{try{const{team,packs,own,imps,tip,mins,used,extra,next,last}=G;localStorage.setItem(KEY,JSON.stringify({team,packs,own,imps,tip,mins,used,extra,next,last}))}catch{}};
 const fit=(s,max,w=430)=>Math.min(max,w/Math.max(4,s.length));
 const jersey=(num,top,sub='')=>`<svg viewBox="0 0 300 300" aria-hidden="true"><path fill="#fff" d="M105 18Q150 44 195 18L238 34 292 108 246 142 230 122V286Q150 300 70 286V122L54 142 8 108 62 34Z"/><path fill="#d5e3da" d="M230 122V286Q214 290 196 291 212 200 206 70L238 34 292 108 246 142Z"/><path fill="none" stroke="#e3202b" stroke-width="9" d="M105 18Q150 44 195 18M13 104l45 34M287 104l-45 34"/><g text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" fill="#053d1e"><text x="150" y="98" font-size="${fit(top,38)}">${esc(top)}</text><text x="150" y="${sub?214:236}" font-size="${sub?122:158}">${num}</text><text x="150" y="258" font-size="${fit(sub,23,290)}">${esc(sub)}</text></g></svg>`;
 
 function show(v){G.v=v;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==v;scrollTo(0,0);draw[v]()}
 const maxI=()=>Math.max(1,Math.floor((G.team.length-1)/2));
+const ODD={
+ all:['Alle waren Impostor','Sonderrunde! Keiner von euch kannte einen Fußballer.'],
+ none:['Es gab keinen Impostor','Sonderrunde! Ihr hattet alle denselben Fußballer.'],
+ diff:['Jeder hatte einen anderen','Sonderrunde! Kein Impostor, aber lauter verschiedene Fußballer.']};
 const draw={
  setup(){
   $('team').innerHTML=G.team.map((t,i)=>`<div>${jersey(i+1,'')}<input id="n${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Name von Spieler ${i+1}" placeholder="Spieler ${i+1}" value="${esc(t.n)}">${G.team.length>3?`<button class="x" data-x="${i}" aria-label="${esc(name(i))} entfernen">×</button>`:''}</div>`).join('')+(G.team.length<15?'<button id="plus">Spieler dazu</button>':'');
@@ -142,7 +149,7 @@ const draw={
   $('ownbox').hidden=!G.packs.includes('Eigene');$('own').value=G.own;
   G.imps=Math.min(G.imps,maxI());
   $('imps').innerHTML=Array.from({length:maxI()},(_,i)=>`<option>${i+1}</option>`).join('');
-  $('imps').value=G.imps;$('tip').value=G.tip;$('mins').value=G.mins;save()},
+  $('imps').value=G.imps;$('tip').value=G.tip;$('mins').value=G.mins;$('extra').value=G.extra;save()},
  deal(){
   $('who').textContent=name(G.turn)+', du bist dran';hide();
   $('next').disabled=!G.seen;
@@ -150,14 +157,19 @@ const draw={
  talk(){$('first').textContent=name(G.first)+' fängt an';clock()},
  vote(){
   $('votep').textContent=G.imps>1?`Wählt gemeinsam ${G.imps} Verdächtige.`:'Einigt euch auf einen Verdächtigen.';
-  $('sus').innerHTML=G.team.map((_,i)=>`<button data-s="${i}" aria-pressed="${G.pick.includes(i)}">${esc(name(i))}</button>`).join('');
-  $('send').disabled=G.pick.length!==G.imps},
+  $('sus').innerHTML=G.team.map((_,i)=>`<button data-s="${i}" aria-pressed="${G.pick.includes(i)}">${esc(name(i))}</button>`).join('')+(G.extra==='1'?`<button data-s="x" aria-pressed="${G.claim}">Da stimmt was nicht: Sonderrunde!</button>`:'');
+  $('send').textContent=G.claim?'Sonderrunde ansagen':'Rote Karte zeigen';
+  $('send').disabled=!G.claim&&G.pick.length!==G.imps},
  end(){
-  const hit=G.pick.every(i=>G.bad.includes(i)),many=G.imps>1,open=!hit||G.open;
-  $('card').className=hit?'':'w';
-  $('verdict').textContent=G.scored&&G.guessed?'Der Impostor rettet sich':hit?(many?'Impostoren erwischt':'Impostor erwischt'):'Falsche Entscheidung';
-  $('etext').textContent=hit?(G.scored?(G.guessed?`${list(G.bad)} bekommt den Punkt.`:'Alle anderen bekommen einen Punkt.'):`${list(G.bad)}: letzte Chance! Sag laut, welcher Fußballer gesucht war.`):`Impostor: ${list(G.bad)}. Dafür gibt es ${many?'je ':''}2 Punkte.`;
-  $('sol').hidden=!open;$('star').textContent=G.word[0];$('starinfo').textContent=G.word.slice(1).filter(Boolean).join(', ');
+  const odd=ODD[G.kind],two=G.kind==='two',hit=!G.claim&&G.pick.every(i=>G.bad.includes(i)),many=G.bad.length>1,open=G.scored||G.open;
+  $('card').className=odd||(G.claim?two:hit)?'':'w';
+  if(odd){$('verdict').textContent=odd[0];$('etext').textContent=odd[1]+(G.claim?' Ihr habt es durchschaut: ein Punkt für jeden!':' Keine Punkte in dieser Runde.')}
+  else if(G.claim&&two){$('verdict').textContent='Sonderrunde durchschaut';$('etext').textContent=`Diesmal gab es einen Impostor mehr: ${list(G.bad)}. Alle anderen bekommen einen Punkt.`}
+  else{
+   $('verdict').textContent=G.scored&&G.guessed?(many?'Die Impostoren retten sich':'Der Impostor rettet sich'):hit?(many?'Impostoren erwischt':'Impostor erwischt'):G.claim?'Ganz normale Runde':'Falsche Entscheidung';
+   $('etext').textContent=(two?'Sonderrunde mit einem Impostor mehr! ':'')+(hit?(G.scored?(G.guessed?`${list(G.bad)} ${many?'bekommen je einen':'bekommt einen'} Punkt.`:'Alle anderen bekommen einen Punkt.'):`${list(G.bad)}: letzte Chance! ${many?'Sagt':'Sag'} laut, welcher Fußballer gesucht war.`):`Impostor: ${list(G.bad)}. Dafür gibt es ${many?'je ':''}2 Punkte.`)}
+  $('sol').hidden=!open||G.kind==='all'||G.kind==='diff';$('all').hidden=G.kind!=='diff';
+  $('all').innerHTML=G.words?G.words.map((w,i)=>`<div><span>${esc(name(i))}</span><b>${esc(w[0])}</b></div>`).join(''):'';$('star').textContent=G.word[0];$('starinfo').textContent=G.word.slice(1).filter(Boolean).join(', ');
   $('open').hidden=open;$('guess').hidden=!open||G.scored;
   $('table').hidden=$('again').hidden=$('menu').hidden=!G.scored;
   $('table').innerHTML='<h3>Punktestand</h3>'+G.team.map((t,i)=>[t.p,i]).sort((a,b)=>b[0]-a[0]).map(([p,i])=>`<div><span>${esc(name(i))}</span><b>${p}</b></div>`).join('');save()}
@@ -174,12 +186,18 @@ function round(){
  if(!free.length){G.used=G.used.filter(n=>!all.some(w=>w[0]===n));free=all}
  G.word=free[rnd(free.length)];G.used.push(G.word[0]);
  G.imps=Math.min(G.imps,maxI());G.bad=[];
- while(G.bad.length<G.imps){const i=rnd(G.team.length);if(!G.bad.includes(i))G.bad.push(i)}
- Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],open:false,scored:false,guessed:false,left:G.mins*60,until:0});
+ G.kind='';G.words=null;
+ if(G.extra==='1'&&--G.next<=0){
+  const k=['all','none'];if(G.team.length>=G.imps+3)k.push('two');if(all.length>=G.team.length)k.push('diff');
+  const c=k.filter(x=>x!==G.last);G.kind=G.last=c[rnd(c.length)];G.next=7+rnd(4)}
+ const n=G.kind==='all'?G.team.length:G.kind==='none'||G.kind==='diff'?0:G.imps+(G.kind==='two');
+ if(G.kind==='diff'){const o=all.filter(w=>w!==G.word);G.words=G.team.map((_,i)=>i?o.splice(rnd(o.length),1)[0]:G.word)}
+ while(G.bad.length<n){const i=rnd(G.team.length);if(!G.bad.includes(i))G.bad.push(i)}
+ Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],claim:false,open:false,scored:false,guessed:false,left:G.mins*60,until:0});
  save();show('deal')}
 const hide=()=>{$('shirt').innerHTML=jersey(G.turn+1,name(G.turn));$('shirt').setAttribute('aria-label','Trikot gedrückt halten')};
 function peek(){
- const bad=G.bad.includes(G.turn),[w,pos,land]=G.word;
+ const bad=G.bad.includes(G.turn),[w,pos,land]=G.words?G.words[G.turn]:G.word;
  const info=(bad?[+G.tip>0&&pos,G.tip==='2'&&land]:[pos,land]).filter(Boolean).join(', ');
  $('shirt').innerHTML=jersey(bad?'?':G.turn+1,bad?'IMPOSTOR':w,info||(bad?'Kein Tipp':' '));
  $('shirt').setAttribute('aria-label',(bad?'Du bist der Impostor. ':w+'. ')+info);
@@ -203,6 +221,7 @@ $('own').oninput=e=>{G.own=e.target.value;save()};
 $('imps').onchange=e=>{G.imps=+e.target.value;save()};
 $('tip').onchange=e=>{G.tip=e.target.value;save()};
 $('mins').onchange=e=>{G.mins=e.target.value;save()};
+$('extra').onchange=e=>{G.extra=e.target.value;save()};
 $('start').onclick=$('again').onclick=round;$('menu').onclick=()=>show('setup');
 const sh=$('shirt');
 sh.onpointerdown=e=>{e.preventDefault();sh.focus({preventScroll:true});try{sh.setPointerCapture(e.pointerId)}catch{}peek()};
@@ -215,9 +234,16 @@ $('next').onclick=()=>{if(G.turn+1<G.team.length){G.turn++;G.seen=false;draw.dea
 $('pause').onclick=()=>{if(G.until){G.left=rest();G.until=0}else G.until=Date.now()+G.left*1000;clock()};
 $('tovote').onclick=()=>{G.left=rest();G.until=0;show('vote')};
 $('back').onclick=()=>{G.until=G.left?Date.now()+G.left*1000:0;show('talk')};
-$('sus').onclick=e=>{const s=e.target.dataset.s;if(s==null)return;const i=+s;
+$('sus').onclick=e=>{const s=e.target.dataset.s;if(s==null)return;
+ if(s==='x'){G.claim=!G.claim;G.pick=[];return draw.vote()}
+ G.claim=false;const i=+s;
  G.pick=G.pick.includes(i)?G.pick.filter(x=>x!==i):[...G.pick,i].slice(-G.imps);draw.vote()};
-$('send').onclick=()=>{if(!G.pick.every(i=>G.bad.includes(i))){G.scored=true;for(const i of G.bad)G.team[i].p+=2}show('end')};
+$('send').onclick=()=>{
+ const give=(p,f)=>{G.scored=true;G.team.forEach((t,i)=>{if(f(i))t.p+=p})},bad=i=>G.bad.includes(i);
+ if(ODD[G.kind])give(G.claim?1:0,()=>true);
+ else if(G.claim&&G.kind==='two')give(1,i=>!bad(i));
+ else if(G.claim||!G.pick.every(bad))give(2,bad);
+ show('end')};
 $('open').onclick=()=>{G.open=true;draw.end()};
 $('right').onclick=()=>score(true);$('wrong').onclick=()=>score(false);
 
