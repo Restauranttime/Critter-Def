@@ -256,6 +256,8 @@ function similar(all,w){
  const o=all.filter(x=>x!==w);
  for(const f of[x=>x[1]===w[1]&&x[2]===w[2],x=>x[1]===w[1],()=>true]){const c=o.filter(f);if(c.length)return c[rnd(c.length)]}
  return null}
+// Wer gerade Impostor war, wird es viel seltener gleich wieder (ago = Runden seither)
+const luck=i=>[.1,.5][G.team[i].ago]??1;
 function round(){
  const all=pool();
  if(all.length<2){show('setup');$('err').hidden=false;$('err').textContent='Wähle mindestens eine Kategorie oder trage eigene Begriffe ein.';return}
@@ -270,7 +272,10 @@ function round(){
   const c=k.filter(x=>x!==G.last),d=c.length?c:k;G.kind=G.last=d[rnd(d.length)];G.next=7+rnd(4)}
  const n=G.kind==='all'?G.team.length:G.kind==='none'||G.kind==='diff'?0:G.imps+(G.kind==='two');
  if(G.kind==='diff'){const o=all.filter(w=>w!==G.word);G.words=G.team.map((_,i)=>i?o.splice(rnd(o.length),1)[0]:G.word)}
- while(G.bad.length<n){const i=rnd(G.team.length);if(!isBad(i))G.bad.push(i)}
+ while(G.bad.length<n){
+  const c=G.team.map((_,i)=>i).filter(i=>!isBad(i));let x=Math.random()*c.reduce((a,i)=>a+luck(i),0);
+  G.bad.push(c.find(i=>(x-=luck(i))<0)??c[c.length-1])}
+ if(!ODD[G.kind])G.team.forEach((t,i)=>t.ago=isBad(i)?0:(t.ago??2)+1);
  Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],claim:false,vt:0,votes:[],gain:null,open:false,scored:false,guessed:false,left:G.mins*60,until:0});
  save();show('deal')}
 const hide=()=>{$('shirt').innerHTML=jersey(G.turn+1,name(G.turn));$('shirt').setAttribute('aria-label',(foot()?'Trikot':'Karte')+' gedrückt halten')};
