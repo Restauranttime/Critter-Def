@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
-<title>Impostor Fußball</title>
-<meta name="claude:search" content="Ein Partyspiel für ein Handy, das im Kreis weitergegeben wird. Alle sehen denselben Fußballer auf einem Trikot, nur der Impostor nicht. Danach Hinweise geben, abstimmen und per roter Karte rauswerfen. Fußballrasen, weiße Trikots, Punktestand. Auch bekannt als Imposter, Undercover oder Spyfall mit Fußballern.">
+<title>Impostor</title>
+<meta name="claude:search" content="Ein Partyspiel für ein Handy, das im Kreis weitergegeben wird. Alle sehen denselben Begriff, nur der Impostor nicht. Wählbar sind Fußball (Spieler, Trainer, Stadien, Vereine, Nationalteams) oder allgemeine Begriffe. Danach Hinweise geben, geheim abstimmen und Punkte sammeln. Auch bekannt als Imposter, Undercover oder Spyfall.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!--pwa-->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -31,9 +31,12 @@ button:disabled{opacity:.45;cursor:default}
 .go{background:var(--y);color:#1c1a00;font:800 26px/1 "Barlow Condensed",Impact,sans-serif;min-height:62px;width:100%}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;background:var(--deep);padding:8px 10px}
-::placeholder{color:#b9dcc7;opacity:1}
+::placeholder{color:#c6dbd6;opacity:1}
 .mid{text-align:center;align-items:center}
+.tab p{padding-top:10px;border-top:1px solid #ffffff30}
 .box{background:var(--deep);border-radius:14px;padding:16px;width:100%}
+html[data-mode=A]{--g:#164a9e;--g2:#164a9e;--deep:#0b2a66}
+.tab i{font-style:normal;color:var(--y);margin-right:10px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><main>
 
@@ -42,23 +45,30 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 #team div{position:relative}#team svg{display:block;width:76%;margin:0 auto -4px}
 #team input{text-align:center;font-size:16px;padding:6px 4px}
 #team .x{position:absolute;right:-6px;top:-8px;width:44px;min-height:44px;padding:0;background:none;font-size:24px}
-#plus{min-height:110px;background:#053d1e80;font-size:17px}
+#plus{min-height:110px;background:#0004;font-size:17px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button[aria-pressed=true]{background:#fff;color:#053d1e}
+.chips button[aria-pressed=true],#mode button[aria-pressed=true]{background:#fff;color:var(--deep)}
+#mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--deep);border-radius:14px;padding:6px}
+#mode button{font:800 25px/1 "Barlow Condensed",Impact,sans-serif;min-height:54px}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.opts label{font-size:15px}
+.opts label{font-size:15px}.opts select{font-size:16px;padding-inline:8px 2px}#reset{align-self:end;min-height:44px}select:disabled{opacity:.45}
 </style>
 <section id="setup">
-<h1>Impostor Fußball</h1>
-<p>Alle sehen denselben Fußballer. Nur der Impostor nicht und muss bluffen.</p>
+<h1>Impostor</h1>
+<div id="mode" role="group" aria-label="Womit spielt ihr?"><button data-m="F">Fußball</button><button data-m="A">Allgemein</button></div>
+<p>Alle sehen denselben Begriff. Nur der Impostor nicht und muss bluffen.</p>
 <div id="team"></div>
-<div><h3>Welche Fußballer?</h3><div class="chips" id="packs"></div></div>
-<label id="ownbox">Eigene Fußballer, mit Beistrich getrennt<textarea id="own" rows="3" placeholder="z. B. Kicker aus eurem Dorfverein"></textarea></label>
+<div><h3>Kategorien</h3><div class="chips" id="packs"></div></div>
+<label id="ownbox">Eigene Begriffe, mit Beistrich getrennt<textarea id="own" rows="3" placeholder="z. B. Kicker aus eurem Dorfverein"></textarea></label>
 <div class="opts">
 <label>Impostor<select id="imps"></select></label>
-<label>Tipp für ihn<select id="tip"><option value="0">Keiner</option><option value="1">Position</option><option value="2">Position + Land</option></select></label>
+<label>Weiß er es?<select id="blind"><option value="0">Ja</option><option value="1">Nein (ähnlich)</option></select></label>
+<label>Tipp für ihn<select id="tip"><option value="0">Keiner</option><option value="1">Kleiner Tipp</option><option value="2">Großer Tipp</option></select></label>
 <label>Zeit<select id="mins"><option value="2">2 Min.</option><option value="3">3 Min.</option><option value="5">5 Min.</option><option value="0">Ohne</option></select></label>
-<label>Sonderrunden<select id="extra"><option value="1">Alle 7 bis 10 Runden</option><option value="0">Aus</option></select></label>
+<label>Abstimmung<select id="secret"><option value="1">Geheim, reihum</option><option value="0">Gemeinsam</option></select></label>
+<label>Sonderrunden<select id="extra"><option value="1">Alle 7–10 Runden</option><option value="0">Aus</option></select></label>
+<label>Turnier bis<select id="goal"><option value="10">10 Punkte</option><option value="20">20 Punkte</option><option value="0">Ohne Ende</option></select></label>
+<button id="reset">Punkte auf 0</button>
 </div>
 <p id="err" role="alert" hidden></p>
 <button class="go" id="start">Anpfiff</button>
@@ -66,7 +76,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 
 <style>
 #shirt{width:min(100%,360px);background:none;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#shirt svg{display:block;width:100%;pointer-events:none;filter:drop-shadow(0 12px 0 #04321866)}
+#shirt svg{display:block;width:100%;pointer-events:none;filter:drop-shadow(0 12px 0 #0005)}
 </style>
 <section id="deal" class="mid" hidden>
 <h2 id="who"></h2>
@@ -79,7 +89,7 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 <section id="talk" class="mid" hidden>
 <h2 id="first"></h2>
 <div class="box"><div id="clock" role="timer"></div><button id="pause">Pause</button></div>
-<p>Reihum sagt jeder ein Wort zum Fußballer. Nicht zu eindeutig, sonst errät ihn der Impostor.</p>
+<p>Reihum sagt jeder ein Wort zum Begriff. Nicht zu eindeutig, sonst errät ihn der Impostor.</p>
 <button class="go" id="tovote">Abstimmen</button>
 </section>
 
@@ -90,14 +100,14 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 #sus [data-s=x]{grid-column:1/-1;min-height:60px;background:none;border:2px solid #ffffffb0}
 </style>
 <section id="vote" class="mid" hidden>
-<h2>Wer sieht Rot?</h2><p id="votep"></p>
+<h2 id="voteh"></h2><p id="votep"></p>
 <div id="sus"></div>
 <button class="go" id="send">Rote Karte zeigen</button>
 <button id="back">Zurück zur Diskussion</button>
 </section>
 
 <style>
-#card{width:148px;height:206px;border-radius:12px;background:linear-gradient(135deg,#f0353f 50%,var(--r) 50%);transform:rotate(-7deg);box-shadow:10px 12px 0 #04321880;margin:8px 0 12px}
+#card{width:148px;height:206px;border-radius:12px;background:linear-gradient(135deg,#f0353f 50%,var(--r) 50%);transform:rotate(-7deg);box-shadow:10px 12px 0 #0005;margin:8px 0 12px}
 #card.w{background:linear-gradient(135deg,#ffea70 50%,var(--y) 50%)}
 .tab div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid #ffffff30;text-align:left;overflow-wrap:anywhere}
 #guess{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
@@ -109,11 +119,27 @@ input,textarea,select{width:100%;min-height:44px;border:0;border-radius:8px;back
 <p id="etext"></p>
 <div class="box" id="sol"><p>Gesucht war</p><p class="star" id="star"></p><p id="starinfo"></p></div>
 <div class="box tab" id="all"></div>
-<button class="go" id="open">Fußballer aufdecken</button>
+<button class="go" id="open">Begriff aufdecken</button>
 <div id="guess"><button id="right">Richtig erraten</button><button id="wrong">Falsch geraten</button></div>
+<div class="box tab" id="votes"></div>
 <div class="box tab" id="table"></div>
 <button class="go" id="again">Nächste Runde</button>
 <button id="menu">Spieler und Einstellungen</button>
+</section>
+
+<style>
+#podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;align-items:end;margin-top:24px}
+#podium b{overflow-wrap:anywhere}#podium p{font-size:15px}
+#podium span{display:grid;place-items:center;margin-top:8px;height:96px;border-radius:12px 12px 0 0;background:var(--deep);font:800 64px/1 "Barlow Condensed",Impact,sans-serif}
+#podium div:nth-child(2) span{height:180px;background:var(--y);color:#1c1a00;font-size:110px}
+#podium div:nth-child(3) span{height:64px}
+</style>
+<section id="win" class="mid" hidden>
+<h2 id="winner"></h2>
+<div id="podium"></div>
+<div class="box tab" id="rest"></div>
+<button class="go" id="fresh">Neues Turnier</button>
+<button id="wmenu">Spieler und Einstellungen</button>
 </section>
 </main>
 <script>
@@ -125,130 +151,214 @@ const P={
 'Österreich':[['David Alaba',A],['Marko Arnautović',S],['Marcel Sabitzer',M],['Konrad Laimer',M],['Christoph Baumgartner',M],['Michael Gregoritsch',S],['Kevin Danso',A],['Philipp Lienhart',A],['Stefan Posch',A],['Nicolas Seiwald',M],['Xaver Schlager',M],['Patrick Wimmer',S],['Romano Schmid',M],['Alexander Schlager',T],['Patrick Pentz',T],['Hans Krankl',S],['Toni Polster',S],['Herbert Prohaska',M],['Andreas Herzog',M],['Bruno Pezzey',A],['Matthias Sindelar',S],['Ernst Happel',A],['Marc Janko',S],['Martin Harnik',S],['Zlatko Junuzović',M],['Julian Baumgartlinger',M],['Aleksandar Dragović',A],['Christian Fuchs',A],['Martin Hinteregger',A],['Andreas Ivanschitz',M]].map(x=>[...x,'Österreich']),
 'Bayern':[['Manuel Neuer',T,'Deutschland'],['Thomas Müller',S,'Deutschland'],['Philipp Lahm',A,'Deutschland'],['Bastian Schweinsteiger',M,'Deutschland'],['Arjen Robben',S,'Niederlande'],['Franck Ribéry',S,'Frankreich'],['Oliver Kahn',T,'Deutschland'],['Harry Kane',S,'England'],['Jamal Musiala',M,'Deutschland'],['Joshua Kimmich',M,'Deutschland'],['Leon Goretzka',M,'Deutschland'],['Alphonso Davies',A,'Kanada'],['Michael Olise',S,'Frankreich'],['Dayot Upamecano',A,'Frankreich'],['Robert Lewandowski',S,'Polen'],['David Alaba',A,'Österreich'],['Jérôme Boateng',A,'Deutschland'],['Toni Kroos',M,'Deutschland'],['Mario Gómez',S,'Deutschland'],['Luca Toni',S,'Italien'],['Mehmet Scholl',M,'Deutschland'],['Stefan Effenberg',M,'Deutschland'],['Giovane Élber',S,'Brasilien'],['Lúcio',A,'Brasilien'],['Mark van Bommel',M,'Niederlande'],['Serge Gnabry',S,'Deutschland']],
 'Man United':[['Wayne Rooney',S,'England'],['Cristiano Ronaldo',S,'Portugal'],['Ryan Giggs',M,'Wales'],['Paul Scholes',M,'England'],['David Beckham',M,'England'],['Eric Cantona',S,'Frankreich'],['Roy Keane',M,'Irland'],['Rio Ferdinand',A,'England'],['Nemanja Vidić',A,'Serbien'],['Patrice Evra',A,'Frankreich'],['Gary Neville',A,'England'],['Peter Schmeichel',T,'Dänemark'],['Edwin van der Sar',T,'Niederlande'],['David de Gea',T,'Spanien'],['Bruno Fernandes',M,'Portugal'],['Marcus Rashford',S,'England'],['Paul Pogba',M,'Frankreich'],['Ruud van Nistelrooy',S,'Niederlande'],['Robin van Persie',S,'Niederlande'],['Ole Gunnar Solskjær',S,'Norwegen'],['George Best',S,'Nordirland'],['Bobby Charlton',M,'England'],['Carlos Tévez',S,'Argentinien'],['Dimitar Berbatow',S,'Bulgarien'],['Casemiro',M,'Brasilien'],['Harry Maguire',A,'England'],['Kobbie Mainoo',M,'England']],
-'Atlético':[['Antoine Griezmann',S,'Frankreich'],['Koke',M,'Spanien'],['Jan Oblak',T,'Slowenien'],['Diego Godín',A,'Uruguay'],['Fernando Torres',S,'Spanien'],['Diego Costa',S,'Spanien'],['Radamel Falcao',S,'Kolumbien'],['Sergio Agüero',S,'Argentinien'],['Diego Forlán',S,'Uruguay'],['Diego Simeone',M,'Argentinien'],['Luis Suárez',S,'Uruguay'],['João Félix',S,'Portugal'],['Julián Álvarez',S,'Argentinien'],['José Giménez',A,'Uruguay'],['Saúl Ñíguez',M,'Spanien'],['Gabi',M,'Spanien'],['Filipe Luís',A,'Brasilien'],['Juanfran',A,'Spanien'],['Arda Turan',M,'Türkei'],['Thibaut Courtois',T,'Belgien'],['Marcos Llorente',M,'Spanien'],['Rodrigo De Paul',M,'Argentinien'],['Álvaro Morata',S,'Spanien'],['Yannick Carrasco',S,'Belgien'],['Alexander Sørloth',S,'Norwegen'],['David Villa',S,'Spanien']],
+'Atlético':[['Antoine Griezmann',S,'Frankreich'],['Koke',M,'Spanien'],['Jan Oblak',T,'Slowenien'],['Diego Godín',A,'Uruguay'],['Fernando Torres',S,'Spanien'],['Diego Costa',S,'Spanien'],['Radamel Falcao',S,'Kolumbien'],['Sergio Agüero',S,'Argentinien'],['Diego Forlán',S,'Uruguay'],['Diego Simeone',M,'Argentinien'],['Luis Suárez',S,'Uruguay'],['João Félix',S,'Portugal'],['Julián Álvarez',S,'Argentinien'],['José Giménez',A,'Uruguay'],['Saúl Ñíguez',M,'Spanien'],['Gabi',M,'Spanien'],['Filipe Luís',A,'Brasilien'],['Juanfran',A,'Spanien'],['Arda Turan',M,'Türkei'],['Thibaut Courtois',T,'Belgien'],['Marcos Llorente',M,'Spanien'],['Rodrigo De Paul',M,'Argentinien'],['Álvaro Morata',S,'Spanien'],['Yannick Carrasco',S,'Belgien'],['Alexander Sørloth',S,'Norwegen'],['David Villa',S,'Spanien']]};
+const W=(tip,s)=>s.split(';').flatMap(g=>{const[h,l]=g.split(':');return l.split(',').map(n=>[n.trim(),tip,h.trim()])});
+Object.assign(P,{
+'Trainer':W('Trainer','Spanien: Pep Guardiola, Luis Enrique, Xabi Alonso, Mikel Arteta, Vicente del Bosque, Unai Emery, Rafael Benítez; Italien: Carlo Ancelotti, Antonio Conte, Claudio Ranieri, Giovanni Trapattoni, Arrigo Sacchi, Fabio Capello, Massimiliano Allegri; Deutschland: Jürgen Klopp, Thomas Tuchel, Julian Nagelsmann, Hansi Flick, Joachim Löw, Jupp Heynckes, Ottmar Hitzfeld, Ralf Rangnick, Otto Rehhagel, Felix Magath, Edin Terzić; Portugal: José Mourinho, Rúben Amorim; Argentinien: Diego Simeone, Mauricio Pochettino, Marcelo Bielsa, Lionel Scaloni; Frankreich: Zinédine Zidane, Didier Deschamps, Arsène Wenger; Niederlande: Louis van Gaal, Erik ten Hag, Ronald Koeman; Schottland: Alex Ferguson; Belgien: Vincent Kompany; Österreich: Oliver Glasner, Ernst Happel, Marcel Koller, Ralph Hasenhüttl, Peter Stöger, Adi Hütter'),
+'Stadien':W('Stadion','England: Old Trafford, Anfield, Wembley, Stamford Bridge, Emirates Stadium, Etihad Stadium, St James’ Park, Villa Park; Spanien: Santiago Bernabéu, Camp Nou, Metropolitano, Mestalla, San Mamés, Benito Villamarín; Deutschland: Allianz Arena, Signal Iduna Park, Olympiastadion Berlin, Veltins-Arena, Volksparkstadion, Millerntor, Betzenberg; Italien: San Siro, Stadio Olimpico, Stadio Diego Armando Maradona; Frankreich: Parc des Princes, Stade de France, Stade Vélodrome; Schottland: Celtic Park, Ibrox; Portugal: Estádio da Luz, Estádio do Dragão; Niederlande: Johan-Cruijff-Arena, De Kuip; Brasilien: Maracanã; Argentinien: La Bombonera; Mexiko: Aztekenstadion; Österreich: Ernst-Happel-Stadion, Allianz Stadion, Generali Arena, Red Bull Arena, Merkur Arena, Raiffeisen Arena, Pappelstadion'),
+'Vereine':W('Verein','England: Manchester United, Manchester City, FC Liverpool, FC Chelsea, FC Arsenal, Tottenham Hotspur, Newcastle United, Aston Villa, FC Everton, West Ham United; Spanien: Real Madrid, FC Barcelona, Atlético Madrid, FC Sevilla, Real Betis, FC Valencia, Athletic Bilbao; Deutschland: Bayern München, Borussia Dortmund, Bayer Leverkusen, RB Leipzig, Schalke 04, Hamburger SV, Werder Bremen, FC St. Pauli, Eintracht Frankfurt, 1. FC Köln; Italien: Juventus Turin, AC Mailand, Inter Mailand, SSC Neapel, AS Rom, Lazio Rom; Frankreich: Paris Saint-Germain, Olympique Marseille, Olympique Lyon; Schottland: Celtic Glasgow, Glasgow Rangers; Portugal: Benfica Lissabon, FC Porto, Sporting Lissabon; Niederlande: Ajax Amsterdam, PSV Eindhoven, Feyenoord Rotterdam; Türkei: Galatasaray, Fenerbahçe, Beşiktaş; Österreich: Rapid Wien, Austria Wien, Red Bull Salzburg, Sturm Graz, LASK, Wolfsberger AC, SV Mattersburg, Wacker Innsbruck, TSV Hartberg, SCR Altach'),
+'Nationalteams':W('Nationalteam','Europa: Österreich, Deutschland, Frankreich, Spanien, Italien, England, Portugal, Niederlande, Belgien, Kroatien, Schweiz, Dänemark, Schweden, Norwegen, Polen, Tschechien, Ungarn, Serbien, Türkei, Schottland, Wales, Irland, Island, Griechenland, Ukraine, San Marino; Südamerika: Brasilien, Argentinien, Uruguay, Kolumbien, Chile, Ecuador; Afrika: Marokko, Senegal, Ghana, Nigeria, Kamerun, Ägypten, Elfenbeinküste; Asien: Japan, Südkorea, Iran, Saudi-Arabien, Katar; Nordamerika: USA, Mexiko, Kanada, Costa Rica'),
+'Eigene':[]
+});
+const A_={
+'Tiere':W('Tier','Haustier: Hund, Katze, Hamster, Meerschweinchen, Goldfisch, Wellensittich; Bauernhof: Kuh, Schwein, Huhn, Pferd, Ziege, Schaf, Esel, Gans; Heimische Natur: Fuchs, Igel, Reh, Eichhörnchen, Storch, Wildschwein, Maulwurf, Dachs, Frosch, Eule; Savanne und Dschungel: Löwe, Elefant, Giraffe, Zebra, Nashorn, Krokodil, Gorilla, Faultier, Papagei, Chamäleon; Meer: Hai, Delfin, Wal, Krake, Qualle, Seepferdchen, Schildkröte; Eis und Schnee: Pinguin, Eisbär, Robbe; Kleintier: Biene, Ameise, Gelse, Spinne, Schmetterling, Schnecke; Australien: Känguru, Koala'),
+'Essen & Trinken':W('Essen & Trinken','Hauptspeise: Wiener Schnitzel, Pizza, Burger, Spaghetti Bolognese, Kebab, Sushi, Gulasch, Käsekrainer, Schweinsbraten, Lasagne, Tacos, Raclette; Süßes: Kaiserschmarrn, Apfelstrudel, Sachertorte, Palatschinken, Tiramisu, Krapfen, Eis, Schokolade, Gummibärli, Popcorn, Zuckerwatte; Beilage: Pommes, Kartoffelsalat, Knödel, Reis; Obst und Gemüse: Banane, Ananas, Wassermelone, Erdbeere, Gurke, Zwiebel, Knoblauch, Spargel, Kürbis; Getränk: Bier, Kaffee, Glühwein, Aperol Spritz, Cola, Almdudler, Energydrink, Milch, Tee, Sekt; Frühstück: Semmel, Spiegelei, Müsli, Marmelade, Honig'),
+'Berufe':W('Beruf','Einsatz: Feuerwehrmann, Polizist, Sanitäter, Soldat; Gesundheit: Zahnarzt, Tierarzt, Chirurg, Hebamme; Handwerk: Elektriker, Installateur, Tischler, Dachdecker, Rauchfangkehrer, Maurer, Friseur, Automechaniker; Gastronomie: Koch, Kellner, Barkeeper, Bäcker; Verkehr: Pilot, Busfahrer, Lokführer, Taxifahrer, Kapitän, Flugbegleiter; Natur: Winzer, Förster, Landwirt, Gärtner, Fischer; Büro und Amt: Richter, Rechtsanwalt, Lehrer, Bürgermeister, Steuerberater, Programmierer; Bühne: Clown, Schauspieler, Zauberer, DJ, Model; Sonstiges: Astronaut, Pfarrer, Detektiv, Bestatter, Bademeister'),
+'Orte':W('Ort','Freizeit: Schwimmbad, Kino, Freizeitpark, Zoo, Museum, Fitnessstudio, Casino, Disco, Campingplatz, Sauna, Skipiste, Strand; Alltag: Supermarkt, Tankstelle, Friseursalon, Schule, Büro, Postamt, Bank, Baumarkt, Waschstraße, Möbelhaus; Reisen: Flughafen, Bahnhof, Hotel, Kreuzfahrtschiff, Autobahnraststätte, Aufzug; Ernst: Krankenhaus, Friedhof, Gefängnis, Kirche, Gericht, Polizeiwache; Gastronomie: Restaurant, Heuriger, Würstelstand, Kaffeehaus, Bierzelt; Natur: Wald, Wüste, Höhle, Vulkan, Almhütte, Weingarten; Fantasie: Mond, Geisterhaus, Piratenschiff'),
+'Gegenstände':W('Gegenstand','Haushalt: Staubsauger, Waschmaschine, Toaster, Mikrowelle, Bügeleisen, Klobürste, Regenschirm, Kühlschrank, Kerze, Besen; Werkzeug: Hammer, Bohrmaschine, Kettensäge, Leiter, Taschenlampe, Klebeband, Rasenmäher; Technik: Smartphone, Fernbedienung, Kopfhörer, Drohne, Drucker, Laptop, Fotoapparat; Im Bad: Zahnbürste, Föhn, Klopapier, Badewanne, Rasierer; Zum Tragen: Brille, Lederhose, Dirndl, Sonnenbrille, Krawatte, Badehose, Gummistiefel, Rucksack; Draußen: Griller, Liegestuhl, Luftmatratze, Gartenzwerg, Fahrrad, Trampolin; Musik: Gitarre, Klavier, Trompete, Schlagzeug, Mundharmonika'),
+'Filme & Serien':W('Film oder Serie','Abenteuer und Fantasy: Harry Potter, Der Herr der Ringe, Fluch der Karibik, Indiana Jones, Game of Thrones, Jurassic Park, Avatar; Action: James Bond, Fast & Furious, Terminator, Matrix, Stirb langsam, Mission Impossible, Top Gun; Weltall: Star Wars, Star Trek, Alien, Interstellar; Animation: Der König der Löwen, Findet Nemo, Shrek, Toy Story, Die Eiskönigin, Ice Age, Die Simpsons, Minions; Komödie: Hangover, Kevin allein zu Haus, Friends, The Big Bang Theory, How I Met Your Mother, Two and a Half Men, Dinner for One; Spannung: Breaking Bad, Haus des Geldes, Squid Game, Stranger Things, Tatort, Der weiße Hai, Der Pate; Klassiker: Titanic, Forrest Gump, Dirty Dancing, Sissi; Fernsehshow: Wetten, dass, Dancing Stars, Dschungelcamp, Bauer sucht Frau, Die Millionenshow, Germany’s Next Topmodel'.replace('Wetten, dass','Wetten dass')),
+'Berühmte Leute':W('Berühmte Person','Österreich: Arnold Schwarzenegger, Falco, Niki Lauda, Wolfgang Amadeus Mozart, Hermann Maier, Marcel Hirscher, Andreas Gabalier, Hans Krankl, DJ Ötzi, Christoph Waltz, Felix Baumgartner, Kaiserin Sisi, Sigmund Freud; Musik: Michael Jackson, Elvis Presley, Freddie Mercury, Madonna, Taylor Swift, Eminem, Ed Sheeran, Rihanna, Helene Fischer, Udo Jürgens; Film: Leonardo DiCaprio, Brad Pitt, Tom Cruise, Johnny Depp, Angelina Jolie, Will Smith, Bud Spencer, Charlie Chaplin, Marilyn Monroe; Sport: Michael Schumacher, Usain Bolt, Roger Federer, Muhammad Ali, Michael Jordan, Lionel Messi, Tiger Woods, Max Verstappen; Geschichte und Wissenschaft: Albert Einstein, Napoleon, Kleopatra, Leonardo da Vinci, Christoph Kolumbus, Neil Armstrong, Julius Cäsar; Wirtschaft: Elon Musk, Bill Gates, Steve Jobs, Mark Zuckerberg'),
+'Sport & Hobby':W('Sport oder Hobby','Mit Ball: Fußball, Tennis, Padel, Basketball, Volleyball, Golf, Tischtennis, Bowling, Handball; Im Winter: Skifahren, Snowboarden, Eislaufen, Rodeln, Skispringen, Eisstockschießen, Curling; Im Wasser: Schwimmen, Surfen, Tauchen, Segeln, Angeln, Stand-up-Paddeln; Kampf und Kraft: Boxen, Judo, Sumoringen, Bodybuilding; Nervenkitzel: Bungeejumping, Fallschirmspringen, Klettern, Achterbahnfahren, Formel 1; Gemütlich: Darts, Billard, Schach, Schnapsen, Puzzeln, Stricken, Yoga, Wandern, Gärtnern, Pilzesuchen; Mit Freunden: Karaoke, Poker, Grillen, Tanzen, Escape Room, Videospiele'),
+'Länder & Städte':W('Reiseziel','Stadt in Europa: Wien, Graz, Salzburg, Paris, London, Rom, Venedig, Barcelona, Berlin, München, Hamburg, Amsterdam, Prag, Budapest, Istanbul, Athen; Stadt in Übersee: New York, Las Vegas, Los Angeles, Dubai, Tokio, Sydney, Bangkok, Rio de Janeiro; Land in Europa: Italien, Kroatien, Griechenland, Schweiz, Island, Irland, Norwegen, Portugal, Türkei; Fernes Land: Ägypten, Australien, Japan, Indien, Mexiko, Brasilien, China, Kanada, Südafrika, Kuba; Insel: Mallorca, Ibiza, Kreta, Malediven, Hawaii, Sizilien; Ausflugsziel: Neusiedler See, Großglockner, Schloss Schönbrunn, Wiener Prater, Hallstatt, Wörthersee'),
 'Eigene':[]};
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const rnd=n=>Math.floor(Math.random()*n),KEY='impostor-fussball';
-let G={v:'setup',team:Array.from({length:4},()=>({n:'',p:0})),packs:['Stars'],own:'',imps:1,tip:'1',mins:'3',used:[],scored:false,extra:'1',next:7+Math.floor(Math.random()*4),last:'',kind:'',words:null,claim:false},tick=0;
+// Einstellungen und Punkte, die am Handy gespeichert werden
+const KEEP=['mode','team','packs','packsA','own','ownA','imps','blind','tip','mins','secret','extra','goal','used','next','last'];
+const SEL=['blind','tip','mins','secret','extra','goal'];
+let G={v:'setup',mode:'F',team:Array.from({length:4},()=>({n:'',p:0})),packs:['Stars'],packsA:['Tiere','Essen & Trinken','Orte','Gegenstände'],own:'',ownA:'',imps:1,blind:'0',tip:'1',mins:'3',secret:'1',extra:'1',goal:'10',used:[],next:7+rnd(4),last:'',
+ kind:'',word:null,words:null,decoy:null,bad:[],first:0,turn:0,seen:false,pick:[],claim:false,vt:0,votes:[],gain:null,open:false,scored:false,guessed:false,left:0,until:0},tick=0;
 const name=i=>G.team[i].n.trim()||'Spieler '+(i+1);
 const list=a=>a.map(name).join(' und ');
-const save=()=>{try{const{team,packs,own,imps,tip,mins,used,extra,next,last}=G;localStorage.setItem(KEY,JSON.stringify({team,packs,own,imps,tip,mins,used,extra,next,last}))}catch{}};
+const foot=()=>G.mode==='F',data=()=>foot()?P:A_,pk=()=>foot()?'packs':'packsA',ow=()=>foot()?'own':'ownA';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(KEEP.map(k=>[k,G[k]]))))}catch{}};
 const fit=(s,max,w=430)=>Math.min(max,w/Math.max(4,s.length));
-const jersey=(num,top,sub='')=>`<svg viewBox="0 0 300 300" aria-hidden="true"><path fill="#fff" d="M105 18Q150 44 195 18L238 34 292 108 246 142 230 122V286Q150 300 70 286V122L54 142 8 108 62 34Z"/><path fill="#d5e3da" d="M230 122V286Q214 290 196 291 212 200 206 70L238 34 292 108 246 142Z"/><path fill="none" stroke="#e3202b" stroke-width="9" d="M105 18Q150 44 195 18M13 104l45 34M287 104l-45 34"/><g text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" fill="#053d1e"><text x="150" y="98" font-size="${fit(top,38)}">${esc(top)}</text><text x="150" y="${sub?214:236}" font-size="${sub?122:158}">${num}</text><text x="150" y="258" font-size="${fit(sub,23,290)}">${esc(sub)}</text></g></svg>`;
+const jersey=(num,top,sub='')=>`<svg viewBox="0 0 300 300" aria-hidden="true">${foot()?'<path fill="#fff" d="M105 18Q150 44 195 18L238 34 292 108 246 142 230 122V286Q150 300 70 286V122L54 142 8 108 62 34Z"/><path fill="#d5e3da" d="M230 122V286Q214 290 196 291 212 200 206 70L238 34 292 108 246 142Z"/><path fill="none" stroke="#e3202b" stroke-width="9" d="M105 18Q150 44 195 18M13 104l45 34M287 104l-45 34"/>':'<rect x="26" y="14" width="248" height="276" rx="24" fill="#fff"/><rect x="38" y="26" width="224" height="252" rx="15" fill="none" stroke="#ffc400" stroke-width="7"/>'}<g text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" fill="${foot()?'#053d1e':'#0b2a66'}"><text x="150" y="98" font-size="${fit(top,38,foot()?430:390)}">${esc(top)}</text><text x="150" y="${sub?214:236}" font-size="${sub?122:158}">${num}</text><text x="150" y="258" font-size="${fit(sub,23,foot()?290:380)}">${esc(sub)}</text></g></svg>`;
+const rows=a=>a.map(([l,r,x=''])=>`<div><span>${esc(l)}</span><b>${x?`<i>${esc(x)}</i>`:''}${esc(r)}</b></div>`).join('');
 
-function show(v){G.v=v;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==v;scrollTo(0,0);draw[v]()}
+function show(v){G.v=v;for(const s of document.querySelectorAll('section'))s.hidden=s.id!==v;scrollTo(0,0);draw[v]();v==='talk'?awake():sleep()}
 const maxI=()=>Math.max(1,Math.floor((G.team.length-1)/2));
 const ODD={
- all:['Alle waren Impostor','Sonderrunde! Keiner von euch kannte einen Fußballer.'],
- none:['Es gab keinen Impostor','Sonderrunde! Ihr hattet alle denselben Fußballer.'],
- diff:['Jeder hatte einen anderen','Sonderrunde! Kein Impostor, aber lauter verschiedene Fußballer.']};
+ all:['Alle waren Impostor','Sonderrunde! Keiner von euch kannte den Begriff.'],
+ none:['Es gab keinen Impostor','Sonderrunde! Ihr hattet alle dasselbe.'],
+ diff:['Jeder hatte was anderes','Sonderrunde! Kein Impostor, aber lauter verschiedene Begriffe.']};
+const isBad=i=>G.bad.includes(i);
+const caught=()=>!G.claim&&G.pick.length>0&&G.pick.every(isBad);
+const champ=()=>{const m=Math.max(...G.team.map(t=>t.p));return+G.goal&&m>=+G.goal&&G.team.filter(t=>t.p===m).length===1};
+const rank=()=>G.team.map((t,i)=>[t.p,i]).sort((a,b)=>b[0]-a[0]);
 const draw={
  setup(){
+  document.documentElement.dataset.mode=G.mode;
+  document.querySelector('meta[name=theme-color]').content=foot()?'#0b6b35':'#164a9e';
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',b.dataset.m===G.mode);
   $('team').innerHTML=G.team.map((t,i)=>`<div>${jersey(i+1,'')}<input id="n${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Name von Spieler ${i+1}" placeholder="Spieler ${i+1}" value="${esc(t.n)}">${G.team.length>3?`<button class="x" data-x="${i}" aria-label="${esc(name(i))} entfernen">×</button>`:''}</div>`).join('')+(G.team.length<15?'<button id="plus">Spieler dazu</button>':'');
-  $('packs').innerHTML=Object.keys(P).map(k=>`<button data-k="${k}" aria-pressed="${G.packs.includes(k)}">${k}</button>`).join('');
-  $('ownbox').hidden=!G.packs.includes('Eigene');$('own').value=G.own;
+  $('packs').innerHTML=Object.keys(data()).map(k=>`<button data-k="${esc(k)}" aria-pressed="${G[pk()].includes(k)}">${esc(k)}</button>`).join('');
+  $('ownbox').hidden=!G[pk()].includes('Eigene');$('own').value=G[ow()];
+  $('own').placeholder=foot()?'z. B. Kicker aus eurem Dorfverein':'z. B. Leute, Lokale und Insider aus eurer Runde';
   G.imps=Math.min(G.imps,maxI());
   $('imps').innerHTML=Array.from({length:maxI()},(_,i)=>`<option>${i+1}</option>`).join('');
-  $('imps').value=G.imps;$('tip').value=G.tip;$('mins').value=G.mins;$('extra').value=G.extra;save()},
+  $('imps').value=G.imps;for(const k of SEL)$(k).value=G[k];
+  $('tip').disabled=G.blind==='1';
+  $('reset').hidden=!G.team.some(t=>t.p);
+  $('start').textContent=foot()?'Anpfiff':'Los geht’s';save()},
  deal(){
   $('who').textContent=name(G.turn)+', du bist dran';hide();
+  $('hold').textContent=(foot()?'Trikot':'Karte')+' gedrückt halten. Beim Loslassen ist alles wieder weg.';
   $('next').disabled=!G.seen;
   $('next').textContent=G.turn+1<G.team.length?'Weiter an '+name(G.turn+1):'Diskussion starten'},
  talk(){$('first').textContent=name(G.first)+' fängt an';clock()},
  vote(){
-  $('votep').textContent=G.imps>1?`Wählt gemeinsam ${G.imps} Verdächtige.`:'Einigt euch auf einen Verdächtigen.';
-  $('sus').innerHTML=G.team.map((_,i)=>`<button data-s="${i}" aria-pressed="${G.pick.includes(i)}">${esc(name(i))}</button>`).join('')+(G.extra==='1'?`<button data-s="x" aria-pressed="${G.claim}">Da stimmt was nicht: Sonderrunde!</button>`:'');
-  $('send').textContent=G.claim?'Sonderrunde ansagen':'Rote Karte zeigen';
-  $('send').disabled=!G.claim&&G.pick.length!==G.imps},
+  const s=G.secret==='1',i=G.vt;
+  $('voteh').textContent=s?name(i)+', wen verdächtigst du?':foot()?'Wer sieht Rot?':'Wer ist der Impostor?';
+  $('votep').textContent=s?'Nur du schaust aufs Handy. Tipp auf einen Namen und gib dann weiter.':G.imps>1?`Wählt gemeinsam ${G.imps} Verdächtige.`:'Einigt euch auf einen Verdächtigen.';
+  $('sus').innerHTML=G.team.map((_,j)=>s&&j===i?'':`<button data-s="${j}" aria-pressed="${G.pick.includes(j)}">${esc(name(j))}</button>`).join('')+(G.extra==='1'?`<button data-s="x" aria-pressed="${G.claim}">Da stimmt was nicht: Sonderrunde!</button>`:'');
+  $('send').textContent=s?(i+1<G.team.length?'Abstimmen, weiter an '+name(i+1):'Abstimmen und auflösen'):G.claim?'Sonderrunde ansagen':foot()?'Rote Karte zeigen':'Auflösen';
+  $('send').disabled=!G.claim&&G.pick.length!==(s?1:G.imps);
+  $('back').hidden=s&&i>0},
  end(){
-  const odd=ODD[G.kind],two=G.kind==='two',hit=!G.claim&&G.pick.every(i=>G.bad.includes(i)),many=G.bad.length>1,open=G.scored||G.open;
-  $('card').className=odd||(G.claim?two:hit)?'':'w';
-  if(odd){$('verdict').textContent=odd[0];$('etext').textContent=odd[1]+(G.claim?' Ihr habt es durchschaut: ein Punkt für jeden!':' Keine Punkte in dieser Runde.')}
-  else if(G.claim&&two){$('verdict').textContent='Sonderrunde durchschaut';$('etext').textContent=`Diesmal gab es einen Impostor mehr: ${list(G.bad)}. Alle anderen bekommen einen Punkt.`}
+  const odd=ODD[G.kind],two=G.kind==='two',hit=caught(),many=G.bad.length>1,open=G.scored||G.open;
+  $('card').className=odd||hit||G.claim&&two?'':'w';
+  if(odd){$('verdict').textContent=odd[0];$('etext').textContent=odd[1]+(G.claim?' Ihr habt es durchschaut!':'')}
   else{
-   $('verdict').textContent=G.scored&&G.guessed?(many?'Die Impostoren retten sich':'Der Impostor rettet sich'):hit?(many?'Impostoren erwischt':'Impostor erwischt'):G.claim?'Ganz normale Runde':'Falsche Entscheidung';
-   $('etext').textContent=(two?'Sonderrunde mit einem Impostor mehr! ':'')+(hit?(G.scored?(G.guessed?`${list(G.bad)} ${many?'bekommen je einen':'bekommt einen'} Punkt.`:'Alle anderen bekommen einen Punkt.'):`${list(G.bad)}: letzte Chance! ${many?'Sagt':'Sag'} laut, welcher Fußballer gesucht war.`):`Impostor: ${list(G.bad)}. Dafür gibt es ${many?'je ':''}2 Punkte.`)}
+   $('verdict').textContent=G.scored&&G.guessed?(many?'Die Impostoren retten sich':'Der Impostor rettet sich'):hit?(many&&G.pick.length>1?'Impostoren erwischt':'Impostor erwischt'):G.claim?(two?'Sonderrunde durchschaut':'Ganz normale Runde'):G.pick.length?'Falsche Entscheidung':'Unentschieden, keiner fliegt';
+   $('etext').textContent=(two?'Sonderrunde mit einem Impostor mehr! ':'')+(hit&&!G.scored?`${list(G.bad)}: letzte Chance! ${many?'Sagt':'Sag'} laut, was die anderen hatten.`:`Impostor: ${list(G.bad)}.`)}
   $('sol').hidden=!open||G.kind==='all'||G.kind==='diff';$('all').hidden=G.kind!=='diff';
-  $('all').innerHTML=G.words?G.words.map((w,i)=>`<div><span>${esc(name(i))}</span><b>${esc(w[0])}</b></div>`).join(''):'';$('star').textContent=G.word[0];$('starinfo').textContent=G.word.slice(1).filter(Boolean).join(', ');
+  $('all').innerHTML=G.words?rows(G.words.map((w,i)=>[name(i),w[0]])):'';
+  $('star').textContent=G.word[0];$('starinfo').textContent=G.word.slice(1).filter(Boolean).join(', ')+(G.decoy&&G.bad.length&&!odd?`. ${many?'Die Impostoren hatten':'Der Impostor hatte'}: ${G.decoy[0]}`:'');
   $('open').hidden=open;$('guess').hidden=!open||G.scored;
+  $('votes').hidden=G.secret!=='1';
+  $('votes').innerHTML='<h3>Wer hat wen gewählt</h3>'+rows(G.votes.map((v,i)=>[name(i),v==='x'?'Sonderrunde':name(v)]));
   $('table').hidden=$('again').hidden=$('menu').hidden=!G.scored;
-  $('table').innerHTML='<h3>Punktestand</h3>'+G.team.map((t,i)=>[t.p,i]).sort((a,b)=>b[0]-a[0]).map(([p,i])=>`<div><span>${esc(name(i))}</span><b>${p}</b></div>`).join('');save()}
+  $('table').innerHTML='<h3>Punktestand</h3>'+rows(rank().map(([p,i])=>[name(i),p,G.gain&&G.gain[i]?'+'+G.gain[i]:'']))+(+G.goal?`<p>Wer zuerst ${G.goal} Punkte hat, gewinnt.</p>`:'');
+  $('again').textContent=champ()?'Zur Siegerehrung':'Nächste Runde';save()},
+ win(){
+  const r=rank();
+  $('winner').textContent=name(r[0][1])+' gewinnt!';
+  $('podium').innerHTML=[1,0,2].map(k=>`<div><b>${esc(name(r[k][1]))}</b><p>${r[k][0]} Punkte</p><span>${k+1}</span></div>`).join('');
+  $('rest').hidden=r.length<4;$('rest').innerHTML=rows(r.slice(3).map(([p,i])=>[name(i),p]))}
 };
 function pool(){
  const m=new Map;
- for(const k of G.packs)for(const w of k==='Eigene'?G.own.split(/[,;\n]/).map(s=>[s.trim(),'','']).filter(w=>w[0]):P[k])if(!m.has(w[0]))m.set(w[0],w);
+ for(const k of G[pk()])for(const w of k==='Eigene'?G[ow()].split(/[,;\n]/).map(s=>[s.trim(),'','']).filter(w=>w[0]):data()[k]||[])if(!m.has(w[0]))m.set(w[0],w);
  return[...m.values()]}
+// Ähnlicher Begriff für den Impostor, der nichts von seiner Rolle weiß
+function similar(all,w){
+ const o=all.filter(x=>x!==w);
+ for(const f of[x=>x[1]===w[1]&&x[2]===w[2],x=>x[1]===w[1],()=>true]){const c=o.filter(f);if(c.length)return c[rnd(c.length)]}
+ return null}
 function round(){
  const all=pool();
- if(!all.length){show('setup');$('err').hidden=false;$('err').textContent='Wähle mindestens eine Gruppe oder trage eigene Fußballer ein.';return}
+ if(all.length<2){show('setup');$('err').hidden=false;$('err').textContent='Wähle mindestens eine Kategorie oder trage eigene Begriffe ein.';return}
  $('err').hidden=true;
  let free=all.filter(w=>!G.used.includes(w[0]));
  if(!free.length){G.used=G.used.filter(n=>!all.some(w=>w[0]===n));free=all}
  G.word=free[rnd(free.length)];G.used.push(G.word[0]);
- G.imps=Math.min(G.imps,maxI());G.bad=[];
- G.kind='';G.words=null;
+ G.decoy=G.blind==='1'?similar(all,G.word):null;
+ G.imps=Math.min(G.imps,maxI());G.bad=[];G.kind='';G.words=null;
  if(G.extra==='1'&&--G.next<=0){
-  const k=['all','none'];if(G.team.length>=G.imps+3)k.push('two');if(all.length>=G.team.length)k.push('diff');
-  const c=k.filter(x=>x!==G.last);G.kind=G.last=c[rnd(c.length)];G.next=7+rnd(4)}
+  const k=['none'];if(!G.decoy)k.push('all');if(G.team.length>=G.imps+3)k.push('two');if(all.length>=G.team.length)k.push('diff');
+  const c=k.filter(x=>x!==G.last),d=c.length?c:k;G.kind=G.last=d[rnd(d.length)];G.next=7+rnd(4)}
  const n=G.kind==='all'?G.team.length:G.kind==='none'||G.kind==='diff'?0:G.imps+(G.kind==='two');
  if(G.kind==='diff'){const o=all.filter(w=>w!==G.word);G.words=G.team.map((_,i)=>i?o.splice(rnd(o.length),1)[0]:G.word)}
- while(G.bad.length<n){const i=rnd(G.team.length);if(!G.bad.includes(i))G.bad.push(i)}
- Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],claim:false,open:false,scored:false,guessed:false,left:G.mins*60,until:0});
+ while(G.bad.length<n){const i=rnd(G.team.length);if(!isBad(i))G.bad.push(i)}
+ Object.assign(G,{first:rnd(G.team.length),turn:0,seen:false,pick:[],claim:false,vt:0,votes:[],gain:null,open:false,scored:false,guessed:false,left:G.mins*60,until:0});
  save();show('deal')}
-const hide=()=>{$('shirt').innerHTML=jersey(G.turn+1,name(G.turn));$('shirt').setAttribute('aria-label','Trikot gedrückt halten')};
+const hide=()=>{$('shirt').innerHTML=jersey(G.turn+1,name(G.turn));$('shirt').setAttribute('aria-label',(foot()?'Trikot':'Karte')+' gedrückt halten')};
 function peek(){
- const bad=G.bad.includes(G.turn),[w,pos,land]=G.words?G.words[G.turn]:G.word;
- const info=(bad?[+G.tip>0&&pos,G.tip==='2'&&land]:[pos,land]).filter(Boolean).join(', ');
+ const bad=isBad(G.turn)&&!G.decoy,[w,a,b]=G.words?G.words[G.turn]:isBad(G.turn)&&G.decoy||G.word;
+ const info=(bad?[+G.tip>0&&a,G.tip==='2'&&b]:[a,b]).filter(Boolean).join(', ');
  $('shirt').innerHTML=jersey(bad?'?':G.turn+1,bad?'IMPOSTOR':w,info||(bad?'Kein Tipp':' '));
  $('shirt').setAttribute('aria-label',(bad?'Du bist der Impostor. ':w+'. ')+info);
  G.seen=true;$('next').disabled=false}
+
+// Schlusspfiff und wacher Bildschirm
+let ac=null,lock=null;
+const arm=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch{}};
+function whistle(){
+ if(!ac)return;
+ for(const[t,d]of[[0,.22],[.32,.22],[.64,.8]])for(const f of[2350,2480]){
+  const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;
+  o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.09,s+.02);g.gain.setValueAtTime(.09,s+d-.04);g.gain.linearRampToValueAtTime(0,s+d);
+  o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}}
+async function awake(){try{lock=await navigator.wakeLock.request('screen');if(G.v!=='talk')sleep()}catch{}}
+function sleep(){try{lock?.release()}catch{}lock=null}
 const rest=()=>G.until?Math.max(0,Math.ceil((G.until-Date.now())/1000)):G.left;
 function clock(){
  clearInterval(tick);const f=()=>{
   if(G.v!=='talk')return clearInterval(tick);
   const s=rest(),free=G.mins==='0';
-  $('clock').textContent=free?'∞':Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  if(G.until&&!s){G.until=0;G.left=0;whistle()}
+  $('clock').textContent=free?'∞':s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'Aus!';
   $('clock').classList.toggle('out',!free&&!s);
   $('pause').hidden=free||!s;$('pause').textContent=G.until?'Pause':'Weiter'};
  f();tick=setInterval(f,250)}
-function score(ok){G.guessed=ok;G.scored=true;G.team.forEach((t,i)=>{if(G.bad.includes(i)===ok)t.p++});draw.end()}
+const run=()=>{G.until=G.left?Date.now()+G.left*1000:0;show('talk')};
 
+// Punkte: Gemeinsam = alle Unschuldigen, Geheim = nur wer selbst richtig lag
+function settle(guessed){
+ const odd=ODD[G.kind],two=G.kind==='two',hit=caught(),s=G.secret==='1';
+ G.gain=G.team.map((_,i)=>{
+  const v=G.votes[i];
+  if(odd)return+(s?v==='x':G.claim);
+  if(isBad(i))return hit?+guessed:G.claim&&two?0:2;
+  return+(s?isBad(v)||two&&v==='x':hit?!guessed:G.claim&&two)});
+ G.gain.forEach((p,i)=>G.team[i].p+=p);G.guessed=guessed;G.scored=true}
+function resolve(){if(ODD[G.kind]||!caught())settle(false);show('end')}
+
+$('mode').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){G.mode=m;$('err').hidden=true;draw.setup()}};
 $('team').addEventListener('input',e=>{G.team[e.target.dataset.i].n=e.target.value;save()});
 $('team').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.id==='plus'){G.team.push({n:'',p:0});draw.setup();$('n'+(G.team.length-1)).focus()}else{G.team.splice(+b.dataset.x,1);draw.setup()}});
-$('packs').onclick=e=>{const k=e.target.dataset.k;if(!k)return;G.packs=G.packs.includes(k)?G.packs.filter(x=>x!==k):[...G.packs,k];$('err').hidden=true;draw.setup()};
-$('own').oninput=e=>{G.own=e.target.value;save()};
+$('packs').onclick=e=>{const k=e.target.dataset.k,l=pk();if(!k)return;G[l]=G[l].includes(k)?G[l].filter(x=>x!==k):[...G[l],k];$('err').hidden=true;draw.setup()};
+$('own').oninput=e=>{G[ow()]=e.target.value;save()};
 $('imps').onchange=e=>{G.imps=+e.target.value;save()};
-$('tip').onchange=e=>{G.tip=e.target.value;save()};
-$('mins').onchange=e=>{G.mins=e.target.value;save()};
-$('extra').onchange=e=>{G.extra=e.target.value;save()};
-$('start').onclick=$('again').onclick=round;$('menu').onclick=()=>show('setup');
+for(const k of SEL)$(k).onchange=e=>{G[k]=e.target.value;draw.setup()};
+const zero=()=>{for(const t of G.team)t.p=0};
+$('reset').onclick=()=>{zero();draw.setup()};
+$('start').onclick=round;$('menu').onclick=()=>show('setup');
+$('again').onclick=()=>champ()?show('win'):round();
+$('fresh').onclick=()=>{zero();round()};$('wmenu').onclick=()=>{zero();show('setup')};
 const sh=$('shirt');
 sh.onpointerdown=e=>{e.preventDefault();sh.focus({preventScroll:true});try{sh.setPointerCapture(e.pointerId)}catch{}peek()};
 for(const x of['pointerup','pointercancel','lostpointercapture','blur'])sh.addEventListener(x,()=>G.v==='deal'&&hide());
 sh.oncontextmenu=e=>e.preventDefault();
 sh.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!e.repeat)peek()}};
 sh.onkeyup=()=>hide();
-document.addEventListener('visibilitychange',()=>document.hidden&&G.v==='deal'&&hide());
-$('next').onclick=()=>{if(G.turn+1<G.team.length){G.turn++;G.seen=false;draw.deal()}else{G.until=G.left?Date.now()+G.left*1000:0;show('talk')}};
-$('pause').onclick=()=>{if(G.until){G.left=rest();G.until=0}else G.until=Date.now()+G.left*1000;clock()};
-$('tovote').onclick=()=>{G.left=rest();G.until=0;show('vote')};
-$('back').onclick=()=>{G.until=G.left?Date.now()+G.left*1000:0;show('talk')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.v==='deal')hide()}else if(G.v==='talk')awake()});
+$('next').onclick=()=>{if(G.turn+1<G.team.length){G.turn++;G.seen=false;draw.deal()}else{arm();run()}};
+$('pause').onclick=()=>{arm();if(G.until){G.left=rest();G.until=0}else G.until=Date.now()+G.left*1000;clock()};
+$('tovote').onclick=()=>{G.left=rest();G.until=0;Object.assign(G,{pick:[],claim:false,vt:0,votes:[]});show('vote')};
+$('back').onclick=()=>{arm();run()};
 $('sus').onclick=e=>{const s=e.target.dataset.s;if(s==null)return;
  if(s==='x'){G.claim=!G.claim;G.pick=[];return draw.vote()}
  G.claim=false;const i=+s;
- G.pick=G.pick.includes(i)?G.pick.filter(x=>x!==i):[...G.pick,i].slice(-G.imps);draw.vote()};
+ G.pick=G.pick.includes(i)?G.pick.filter(x=>x!==i):[...G.pick,i].slice(G.secret==='1'?-1:-G.imps);draw.vote()};
 $('send').onclick=()=>{
- const give=(p,f)=>{G.scored=true;G.team.forEach((t,i)=>{if(f(i))t.p+=p})},bad=i=>G.bad.includes(i);
- if(ODD[G.kind])give(G.claim?1:0,()=>true);
- else if(G.claim&&G.kind==='two')give(1,i=>!bad(i));
- else if(G.claim||!G.pick.every(bad))give(2,bad);
- show('end')};
+ if(G.secret!=='1')return resolve();
+ G.votes[G.vt]=G.claim?'x':G.pick[0];G.pick=[];G.claim=false;
+ if(++G.vt<G.team.length)return show('vote');
+ const c=new Map;for(const v of G.votes)c.set(v,(c.get(v)||0)+1);
+ const m=Math.max(...c.values()),t=[...c].filter(x=>x[1]===m).map(x=>x[0]);
+ if(t.length===1){if(t[0]==='x')G.claim=true;else G.pick=t}
+ resolve()};
 $('open').onclick=()=>{G.open=true;draw.end()};
-$('right').onclick=()=>score(true);$('wrong').onclick=()=>score(false);
+$('right').onclick=()=>{settle(true);draw.end()};$('wrong').onclick=()=>{settle(false);draw.end()};
 
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.team)&&s.team.length>2)Object.assign(G,s)}catch{}
-const hot=window.claude?.hot,boot=d=>{if(d&&d.team)Object.assign(G,d);show(G.v)};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.team)&&s.team.length>2){
+ // Alter Spielstand ohne Turnier: Punkte behalten, statt sofort einen Sieger auszurufen
+ if(s.goal==null&&s.team.some(t=>t.p>=10))s.goal='0';
+ Object.assign(G,s)}}catch{}
+const hot=window.claude?.hot,boot=d=>{if(d&&d.team)Object.assign(G,d);draw.setup();show(G.v)};
 hot?.snapshot?.(()=>G);
 hot?.ready?hot.ready(boot):boot(hot?.data);
 }
