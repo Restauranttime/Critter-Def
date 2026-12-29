@@ -1058,7 +1058,13 @@ function privSicht(G, p) {
     if (p.role === 'wolfshund') v.wahl = p.wahl || null;
   }
   if (G.req && G.req.ids.includes(p.id)) v.req = reqSicht(G, G.req, p.id);
-  if ((!p.alive && G.phase !== 'lobby') || G.phase === 'ende') {
+  // Wer tot ist, aber noch etwas tun muss (Jäger schießt, Hauptmann bestimmt Nachfolger), sieht die Rollen
+  // erst danach. Sonst wüsste der Jäger genau, wo die Wölfe sitzen.
+  const jaeger = (G.jaegerWarte || []).includes(p.id), hm = (G.hmWarte || []).includes(p.id) && G.hauptmann === p.id;
+  const gefragt = !!(G.req && G.req.ids.includes(p.id));
+  const letzterWille = !p.alive && G.phase !== 'ende' && (jaeger || hm || gefragt);
+  if (letzterWille) v.letzterWille = jaeger ? 'jaeger' : 'hauptmann';
+  if ((!p.alive && G.phase !== 'lobby' && !letzterWille) || G.phase === 'ende') {
     v.geist = { spieler: G.players.map(q => ({ name: q.name, rolle: q.role, seite: q.faction, alive: q.alive, inf: !!q.infiziert, lover: !!q.lover })), log: G.log };
   }
   return v;
@@ -1086,7 +1092,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '10';
+const APP_V = '11';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -2304,6 +2310,8 @@ function pSpiel() {
   let inhalt, dunkel = false;
   if (r) inhalt = reqHtml(r, pr);
   else if (ph === 'ende') inhalt = pEnde(pub, pr);
+  else if (!pr.alive && pr.letzterWille) inhalt = '<div class="karte" style="text-align:center"><div style="font-size:52px">✝</div><h2>Du bist gestorben</h2><p style="font-size:18px">' +
+    (pr.letzterWille === 'jaeger' ? 'Doch als Jäger darfst du gleich noch einen letzten Schuss abgeben. Warte auf den Erzähler.' : 'Als Hauptmann bestimmst du gleich noch deinen Nachfolger. Warte auf den Erzähler.') + '</p></div>';
   else if (!pr.alive) inhalt = pGeist(pr);
   else if (ph === 'start') inhalt = pr.rolleOffen ? '<div class="nachtbox"><div class="gross">Gleich wird es Nacht</div><p>Leg das Handy vor dich und hör dem Erzähler zu.</p></div>'
     : '<div class="nachtbox"><div class="gross">Hört zu …</div><p>Der Erzähler beginnt. Gleich seht ihr eure Rollen.</p></div>';

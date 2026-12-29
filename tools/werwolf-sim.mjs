@@ -34,6 +34,7 @@ function makeIo(G, rnd, opt) {
     JSON.stringify(api.pubSicht(G));
     for (const p of G.players) JSON.stringify(api.privSicht(G, p));
     if (G.nacht > 60) throw new Error('Spiel endet nicht (Nacht ' + G.nacht + ')');
+    for (const id of G.jaegerWarte || []) if (G.phase !== 'ende' && api.privSicht(G, api.P(G, id)).geist) throw new Error('Jäger sieht vor dem Schuss alle Rollen');
   };
   const tick = () => { schritte++; if (opt.abbruchBei && schritte === opt.abbruchBei) throw new Abbruch(); };
   return {
@@ -56,6 +57,7 @@ function makeIo(G, rnd, opt) {
       if (!r.ids.length) throw new Error('Anfrage ohne Spieler: ' + r.type);
       for (const id of r.ids) if (!api.P(G, id)) throw new Error('Anfrage an unbekannten Spieler');
       if (r.ziele && r.ziele.some(z => !api.P(G, z) || !api.P(G, z).alive)) throw new Error('Totes Ziel in Anfrage ' + r.titel);
+      for (const id of r.ids) if (!api.P(G, id).alive && G.phase !== 'ende' && api.privSicht(G, api.P(G, id)).geist) throw new Error('Toter sieht vor seiner Entscheidung alle Rollen: ' + r.titel);
       JSON.stringify(G);
       for (let runde = 0; runde < 6; runde++) {
         for (const id of r.ids) {
