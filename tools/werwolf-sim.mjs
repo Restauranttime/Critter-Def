@@ -20,7 +20,7 @@ function mulberry(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Ma
 
 const fehler = [];
 const sieg = {};
-let naechte = 0, partien = 0, unterbrochen = 0, ansagen = new Set();
+let naechte = 0, partien = 0, unterbrochen = 0, ohneWolfRunden = 0, ansagen = new Set();
 class Abbruch extends Error {}
 
 function makeIo(G, rnd, opt) {
@@ -89,12 +89,16 @@ async function partie(n, seed) {
     if (G.mix.dorfbewohner < 0) G.mix = api.rollenVorschlag(n);
   }
   if (!api.mixPruefen(G).ok) G.mix = api.rollenVorschlag(n);
-  G.opts = { hauptmann: rnd() < 0.5, diskMin: 3, anfaenger: rnd() < 0.5 };
+  G.opts = { hauptmann: rnd() < 0.5, diskMin: 3, anfaenger: rnd() < 0.5, ohneWolf: rnd() < 0.5 };
+  if (rnd() < 0.15) { G.testOhneWolf = true; }
   G.order = G.order.slice().sort(() => rnd() - 0.5);
   // Manchmal feste Rollen wie im Testspiel
   if (rnd() < 0.3) { const rs = api.ROLLEN_REIHE.filter(r => G.mix[r]); G.feste = { [G.players[0].id]: rs[Math.floor(rnd() * rs.length)] }; }
   api.rollenVerteilen(G);
-  if (G.feste && G.players[0].role !== G.feste[G.players[0].id]) throw new Error('Feste Rolle nicht vergeben');
+  if (G.ohneWolf && G.players.some(p => p.faction !== 'dorf')) throw new Error('Überraschungsrunde mit Wölfen');
+  if (G.ohneWolf) ohneWolfRunden++;
+  const wolfsRolle = r => ['werwolf', 'urwolf', 'boeser', 'weisser', 'wolfshund'].includes(r);
+  if (G.feste && G.players[0].role !== G.feste[G.players[0].id] && !(G.ohneWolf && wolfsRolle(G.feste[G.players[0].id]))) throw new Error('Feste Rolle nicht vergeben');
   // Bis zu zweimal mitten im Spiel abbrechen und aus einer JSON-Kopie fortsetzen
   let state = G;
   for (let versuch = 0; ; versuch++) {
@@ -127,7 +131,7 @@ for (let g = 0; g < GAMES; g++) {
   try { await partie(n, 1000 + g); }
   catch (e) { fehler.push('Partie ' + g + ' (' + n + ' Spieler, Startwert ' + (1000 + g) + '): ' + (e.stack || e).toString().split('\n').slice(0, 3).join(' | ')); }
 }
-console.log(partien + ' Partien in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, im Schnitt ' + (naechte / Math.max(1, partien)).toFixed(1) + ' Nächte, ' + unterbrochen + ' Unterbrechungen fortgesetzt.');
+console.log(ohneWolfRunden + ' davon ohne Werwölfe. ' + partien + ' Partien in ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s, im Schnitt ' + (naechte / Math.max(1, partien)).toFixed(1) + ' Nächte, ' + unterbrochen + ' Unterbrechungen fortgesetzt.');
 console.log('Siege je Spielerzahl (Zufalls-Spieler, nur grober Anhaltspunkt):');
 for (const n of Object.keys(sieg).sort((x, y) => x - y)) {
   const s = sieg[n], sum = Object.values(s).reduce((x, y) => x + y, 0);

@@ -19,6 +19,7 @@ Dreizehn Handy-Spiele im Browser:
   - **Nacht:** Alle schließen die Augen, und der Erzähler ruft die Rollen nacheinander auf. Wer gerufen wird, handelt leise am Handy. Die Wölfe wählen live und müssen sich einig werden. Auch tote Rollen werden mit einer zufälligen Wartezeit aufgerufen, damit niemand etwas am Ablauf merkt.
   - **Tag:** Wer gestorben ist, steht groß auf dem iPad, die Rollen bleiben aber bis zum Ende geheim. Danach läuft ein Diskussions-Timer, und alle stimmen geheim am Handy ab. Das iPad zeigt anschließend, wer wen gewählt hat. Bei Gleichstand gibt es eine Stichwahl. Mit dem einstellbaren Hauptmann zählt seine Stimme doppelt, und bei Gleichstand entscheidet er.
   - **Sieg:** Die Wölfe gewinnen, sobald sie mindestens so viele sind wie der Rest. Ein Liebespaar aus Wolf und Dorfbewohner spielt zu zweit gegen alle.
+  - **Überraschungsrunden** (abschaltbar): Etwa jede 12. Runde gibt es heimlich gar keine Werwölfe. Die Rollenliste zeigt sie trotzdem, der Erzähler ruft sie auf, und nachts sterben zufällig keiner, einer oder zwei. Leben nur noch zwei, wird aufgelöst, und die Überlebenden gewinnen.
   - **Tote** sehen als Geist alle Rollen und alles, was passiert.
   - **Am Ende** gibt es einen Rückblick mit allen Rollen und einer Zeitleiste jeder Nacht, dazu eine Statistik über alle Spiele auf dem iPad.
   - **Stimmung:** Der Stil ist düster. Wind, Grillen und Wolfsgeheul nachts, die Kirchenglocke am Morgen, Herzschlag und Trommelwirbel kommen aus dem Code.

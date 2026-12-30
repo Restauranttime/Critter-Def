@@ -91,7 +91,8 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **sieg_weiss**: „Am Ende steht nur noch einer: der weiße Werwolf. Er gewinnt allein.“
 - **sieg_paar**: „Nur die Verliebten sind noch am Leben. Ihre Liebe war stärker als alles. Das Liebespaar gewinnt.“
 - **sieg_niemand**: „Stille liegt über Sankt Georgen. Niemand hat überlebt.“
+- **sieg_keinwolf** (Überraschungsrunde ohne Werwölfe): „Die Wahrheit kommt ans Licht: In Sankt Georgen gab es nie einen Werwolf. Ihr habt euch gegenseitig umgebracht. Wer jetzt noch lebt, hat gewonnen.“
 
 ---
 
-Zusammen sind das **56 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.
+Zusammen sind das **57 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.

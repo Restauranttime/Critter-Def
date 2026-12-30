@@ -389,15 +389,16 @@ const TEXTE = {
   sieg_woelfe: 'Die Werwölfe haben Sankt Georgen überrannt. Die Wölfe haben gewonnen.',
   sieg_weiss: 'Am Ende steht nur noch einer: der weiße Werwolf. Er gewinnt allein.',
   sieg_paar: 'Nur die Verliebten sind noch am Leben. Ihre Liebe war stärker als alles. Das Liebespaar gewinnt.',
-  sieg_niemand: 'Stille liegt über Sankt Georgen. Niemand hat überlebt.'
+  sieg_niemand: 'Stille liegt über Sankt Georgen. Niemand hat überlebt.',
+  sieg_keinwolf: 'Die Wahrheit kommt ans Licht: In Sankt Georgen gab es nie einen Werwolf. Ihr habt euch gegenseitig umgebracht. Wer jetzt noch lebt, hat gewonnen.'
 };
-const SIEG_TEXT = { dorf: 'Das Dorf gewinnt', wolf: 'Die Werwölfe gewinnen', weiss: 'Der weiße Werwolf gewinnt', paar: 'Das Liebespaar gewinnt', niemand: 'Niemand gewinnt' };
-const SIEG_ANSAGE = { dorf: 'sieg_dorf', wolf: 'sieg_woelfe', weiss: 'sieg_weiss', paar: 'sieg_paar', niemand: 'sieg_niemand' };
+const SIEG_TEXT = { dorf: 'Das Dorf gewinnt', wolf: 'Die Werwölfe gewinnen', weiss: 'Der weiße Werwolf gewinnt', paar: 'Das Liebespaar gewinnt', niemand: 'Niemand gewinnt', keinwolf: 'Es gab nie einen Werwolf!' };
+const SIEG_ANSAGE = { dorf: 'sieg_dorf', wolf: 'sieg_woelfe', weiss: 'sieg_weiss', paar: 'sieg_paar', niemand: 'sieg_niemand', keinwolf: 'sieg_keinwolf' };
 
 /* ---------- Spiel anlegen, Spieler, Rollenmix ---------- */
 function neuesSpiel() {
   return { v: 1, phase: 'lobby', pz: 0, rz: 0, players: [], order: [], mix: {}, mixAuto: true,
-    opts: { hauptmann: true, diskMin: 3, anfaenger: true }, log: [], show: {}, req: null };
+    opts: { hauptmann: true, diskMin: 3, anfaenger: true, ohneWolf: true }, log: [], show: {}, req: null };
 }
 function spielerDazu(G, o) {
   const p = { id: 'p' + (++G.pz), uid: o.uid, name: String(o.name || 'Gast').slice(0, 16), bot: !!o.bot, alive: true, news: [] };
@@ -454,6 +455,11 @@ function rollenVerteilen(G) {
   const liste = [];
   for (const r of ROLLEN_REIHE) for (let i = 0; i < (G.mix[r] || 0); i++) liste.push(r);
   if (liste.length !== G.players.length) throw new Error('Rollenzahl passt nicht');
+  // Überraschungsrunde: Ganz selten gibt es heimlich keine Werwölfe. Die Rollenliste (G.mix) zeigt sie
+  // trotzdem an, und der Erzähler ruft sie auf. Wer eine Wolfsrolle bekommen hätte, ist Dorfbewohner.
+  const testspiel = G.players.some(p => p.bot);
+  G.ohneWolf = !!(testspiel && G.testOhneWolf) || (!!G.opts.ohneWolf && rnd() < 1 / 12);
+  if (G.ohneWolf) for (let i = 0; i < liste.length; i++) if (WOLF_ROLLEN.includes(liste[i]) || liste[i] === 'wolfshund') liste[i] = 'dorfbewohner';
   const m = mischen(liste);
   // Testspiele: Ein Spieler kann eine feste Rolle bekommen (G.feste: Spieler-ID -> Rolle)
   const fix = new Set();
@@ -474,6 +480,7 @@ function rollenVerteilen(G) {
     fuchsAktiv: true, wolfTot: false, rostNacht: null, ritterId: null, lastSchutz: null, kraftWeg: false,
     jaegerWarte: [], hmWarte: [], rolleOffen: false, N: {}, M: {}, T: {}, start: Date.now() });
   notiz(G, 'Rollen: ' + G.players.map(p => p.name + ' (' + rollenName(p.role) + ')').join(', ') + '.');
+  if (G.ohneWolf) notiz(G, 'Überraschung: In dieser Runde gibt es gar keine Werwölfe. Nachts schlägt nur das Schicksal zu.', true);
 }
 
 /* ---------- Hilfen für Sitzordnung ---------- */
@@ -504,7 +511,7 @@ function wer(G, id) { const p = P(G, id); return p ? p.name + ' (' + rollenName(
 
 /* ---------- Tod und Folgen ---------- */
 const TOD_TEXT = { woelfe: 'von den Werwölfen gefressen', boese: 'vom großen bösen Wolf gerissen', weiss: 'vom weißen Werwolf getötet',
-  gift: 'von der Hexe vergiftet', rost: 'am Wundstarrkrampf gestorben', kummer: 'vor Kummer gestorben', dorf: 'vom Dorf hingerichtet', jaeger: 'vom Jäger erschossen' };
+  gift: 'von der Hexe vergiftet', rost: 'am Wundstarrkrampf gestorben', kummer: 'vor Kummer gestorben', dorf: 'vom Dorf hingerichtet', jaeger: 'vom Jäger erschossen', raetsel: 'in der Nacht auf rätselhafte Weise gestorben' };
 function toeten(G, id, wie) {
   const p = P(G, id);
   if (!p || !p.alive) return [];
@@ -539,6 +546,7 @@ function paarGemischt(G) {
 function siegPruefen(G) {
   const al = lebende(G);
   if (!al.length) return 'niemand';
+  if (G.ohneWolf) return al.length <= 2 ? 'keinwolf' : null;
   const gemischt = paarGemischt(G) && al.some(p => p.id === G.paar[0]);
   if (gemischt && al.length === 2) return 'paar';
   const weiss = al.filter(p => p.faction === 'weiss'), woelfe = al.filter(p => p.faction === 'wolf');
@@ -555,6 +563,7 @@ function gewinner(G) {
   const s = G.winner, gemischt = paarGemischt(G);
   const imPaar = p => gemischt && G.paar.includes(p.id);
   if (s === 'paar') return G.paar.slice();
+  if (s === 'keinwolf') return G.players.filter(p => p.alive).map(p => p.id);
   if (s === 'weiss') return G.players.filter(p => p.faction === 'weiss').map(p => p.id);
   if (s === 'dorf') return G.players.filter(p => p.faction === 'dorf' && !imPaar(p)).map(p => p.id);
   if (s === 'wolf') return G.players.filter(p => p.faction === 'wolf' && !imPaar(p)).map(p => p.id);
@@ -784,6 +793,15 @@ const NACHT = {
     return true;
   },
   async woelfe(G, io) {
+    if (G.ohneWolf) {
+      // Keine Wölfe: zufällig keiner, einer oder zwei Opfer. Der Ablauf sieht aus wie immer.
+      if (!G.N.raetsel) {
+        const al = mischen(lebendeIds(G));
+        G.N.raetsel = al.slice(0, Math.max(0, Math.min(al.length - 1, zwischen(0, 2))));
+        notiz(G, G.N.raetsel.length ? 'Das Schicksal trifft ' + G.N.raetsel.map(i => nm(G, i)).join(' und ') + '.' : 'Das Schicksal verschont das Dorf in dieser Nacht.');
+      }
+      return false;
+    }
     const w = lebende(G).filter(istWolf); if (!w.length) return false;
     w.forEach(p => { p.rudelBekannt = true; });
     io.update();
@@ -828,7 +846,7 @@ const NACHT = {
   },
   async hexe(G, io) {
     const h = aktiv(G, 'hexe'); if (!h || (!G.hexeHeil && !G.hexeGift)) return false;
-    const opfer = [G.N.infekt ? null : G.N.opfer, G.N.boese, G.N.weiss].filter((x, i, a) => x && a.indexOf(x) === i);
+    const opfer = [G.N.infekt ? null : G.N.opfer, G.N.boese, G.N.weiss, ...(G.N.raetsel || [])].filter((x, i, a) => x && a.indexOf(x) === i);
     const giftZiele = lebendeIds(G).filter(i => i !== h.id);
     const ans = await frage(G, io, { type: 'hexe', ids: [h.id], titel: 'Hexe', text: opfer.length ? 'Heute Nacht hat es getroffen:' : 'Heute Nacht wurde niemand angegriffen.', opfer, heil: G.hexeHeil, gift: G.hexeGift, giftZiele, ziele: giftZiele });
     const a = ans[h.id] || {};
@@ -855,6 +873,7 @@ function nachtAufloesen(G) {
   }
   if (N.boese) angriffe.push([N.boese, 'boese']);
   if (N.weiss) angriffe.push([N.weiss, 'weiss']);
+  for (const id of N.raetsel || []) angriffe.push([id, 'raetsel']);
   for (const [id, wie] of angriffe) {
     const p = P(G, id);
     if (!p || !p.alive || schon(id)) continue;
@@ -1030,7 +1049,7 @@ function pubSicht(G) {
   if (G.phase === 'ende') {
     v.winner = G.winner; v.gewinner = gewinner(G); v.paar = G.paar;
     v.rollen = G.players.map(p => ({ id: p.id, rolle: p.role, seite: p.faction, inf: !!p.infiziert, tod: p.tod || null }));
-    v.log = G.log;
+    v.log = G.log; v.ohneWolf = !!G.ohneWolf;
   }
   return v;
 }
@@ -1092,7 +1111,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '11';
+const APP_V = '12';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -2011,6 +2030,7 @@ function hRollen() {
     opt('hauptmann', 'Hauptmann', 'Am ersten Tag wählt das Dorf einen Hauptmann. Seine Stimme zählt doppelt.') +
     '<div class="optrow"><div class="info"><b>Diskussionszeit</b><div class="mut klein">So lange wird jeden Tag beraten, bevor abgestimmt wird.</div></div>' +
     '<div class="stepper"><button class="btn leise" data-h="diskminus">−</button><b>' + G.opts.diskMin + '</b><button class="btn leise" data-h="diskplus">+</button></div><span class="mut">Min.</span></div>' +
+    opt('ohneWolf', 'Überraschungsrunden', 'Ganz selten (etwa jede 12. Runde) gibt es heimlich gar keine Werwölfe. Nachts sterben dann zufällig keiner, einer oder zwei. Leben nur noch zwei, wird aufgelöst, und die Überlebenden gewinnen.') +
     opt('anfaenger', 'Anfänger-Ansage', 'Vor der ersten Nacht erklärt der Erzähler das Spiel. Für Neulinge einschalten, sonst aus. Wird gemerkt.') + '</div>' + festeHtml() +
     '<div class="fuss"><div class="status' + (c.ok ? (c.warn ? ' warn' : '') : ' schlecht') + '" style="flex:1;min-width:240px">' +
     n + ' Spieler · ' + woelfe + (woelfe === 1 ? ' Wolf' : ' Wölfe') + ' · ' + (m.dorfbewohner || 0) + ' Dorfbewohner' + (c.text || c.warn ? '<br>' + esc(c.text || c.warn) : '') + '</div>' +
@@ -2026,7 +2046,8 @@ function festeHtml() {
   return '<div class="abschn">Testspiel</div><div class="karte" style="padding:4px 8px">' + echte.map(p =>
     '<div class="optrow"><div class="info"><b>Rolle für ' + esc(p.name) + '</b><div class="mut klein">So kannst du jede Rolle selbst ausprobieren.</div></div>' +
     '<select class="feld" style="width:auto;font-size:17px;padding:10px 12px" data-feste="' + p.id + '"><option value="">Zufällig</option>' +
-    rollen.map(r => '<option value="' + r + '"' + (G.feste[p.id] === r ? ' selected' : '') + '>' + esc(ROLLEN[r].sym + ' ' + ROLLEN[r].name) + '</option>').join('') + '</select></div>').join('') + '</div>';
+    rollen.map(r => '<option value="' + r + '"' + (G.feste[p.id] === r ? ' selected' : '') + '>' + esc(ROLLEN[r].sym + ' ' + ROLLEN[r].name) + '</option>').join('') + '</select></div>').join('') +
+    '<div class="optrow" data-h="testOhneWolf"><div class="info"><b>Diesmal keine Werwölfe</b><div class="mut klein">Erzwingt eine Überraschungsrunde, damit du sie ausprobieren kannst.</div></div><div class="schalter' + (G.testOhneWolf ? ' an' : '') + '"></div></div>' + '</div>';
 }
 function ringHtml(liste, n, mitte, status) {
   const toks = liste.map((p, i) => {
@@ -2106,7 +2127,7 @@ function hEnde() {
   const gw = new Set(gewinner(G));
   const karten = G.order.map(id => P(G, id)).filter(Boolean).map(p => endeKarte(p, gw)).join('');
   return '<div class="scr ende spiel">' + himmel(G.winner === 'dorf' ? 'tag' : 'nacht') +
-    '<div class="banner"><h1>' + esc(SIEG_TEXT[G.winner] || 'Spielende') + '</h1><div class="mut">' + G.nacht + (G.nacht === 1 ? ' Nacht' : ' Nächte') + ' in Sankt Georgen</div></div>' +
+    '<div class="banner"><h1>' + esc(SIEG_TEXT[G.winner] || 'Spielende') + '</h1>' + (G.ohneWolf ? '<div style="font-size:19px;color:var(--gold);margin:6px 0">Die Werwölfe in der Rollenliste waren nur ausgedacht. Die Überlebenden gewinnen.</div>' : '') + '<div class="mut">' + G.nacht + (G.nacht === 1 ? ' Nacht' : ' Nächte') + ' in Sankt Georgen</div></div>' +
     '<div class="scrollbar" data-scroll="ende"><div class="endegrid">' + karten + '</div><h3 style="margin-top:22px">Was geschah</h3>' + zeitleisteHtml(G.log) + '</div>' +
     '<div class="fuss"><button class="btn leise" data-h="beenden">Beenden</button><button class="btn leise" data-h="stat">Statistik</button><button class="btn rot" data-h="nochmal">Neue Runde mit allen ›</button></div></div>';
 }
@@ -2178,6 +2199,7 @@ function hostKlick(h, v) {
     case 'wplus': G.mix.werwolf = (G.mix.werwolf || 0) + 1; G.mixAuto = false; mixAuffuellen(G); push(); return;
     case 'wminus': G.mix.werwolf = Math.max(0, (G.mix.werwolf || 0) - 1); G.mixAuto = false; mixAuffuellen(G); push(); return;
     case 'vorschlag': G.mixAuto = true; G.mix = rollenVorschlag(G.players.length); push(); return;
+    case 'testOhneWolf': G.testOhneWolf = !G.testOhneWolf; push(); return;
     case 'opt': G.opts[v] = !G.opts[v]; ST.set('opts', G.opts); push(); sichern(); return;
     case 'diskplus': G.opts.diskMin = Math.min(10, G.opts.diskMin + 1); ST.set('opts', G.opts); push(); return;
     case 'diskminus': G.opts.diskMin = Math.max(1, G.opts.diskMin - 1); ST.set('opts', G.opts); push(); return;
@@ -2427,7 +2449,7 @@ function pEnde(pub, pr) {
   const gw = new Set(pub.gewinner || []), sieg = gw.has(pr.id);
   const nmP = id => { const p = pub.players.find(q => q.id === id); return p ? p.name : '?'; };
   return '<div class="karte" style="text-align:center"><div style="font-size:56px">' + (sieg ? '🏆' : pub.winner === 'wolf' ? '🐺' : '🕯') + '</div><h2>' + esc(SIEG_TEXT[pub.winner] || 'Spielende') + '</h2>' +
-    '<p style="font-size:20px">' + (sieg ? 'Du hast gewonnen!' : 'Du hast verloren.') + '</p></div>' +
+    '<p style="font-size:20px">' + (sieg ? 'Du hast gewonnen!' : 'Du hast verloren.') + '</p>' + (pub.ohneWolf ? '<p class="mut">Die Werwölfe in der Rollenliste waren nur ausgedacht. Die Überlebenden gewinnen.</p>' : '') + '</div>' +
     '<div class="karte"><b>Alle Rollen</b><div class="geistliste" style="margin-top:8px">' + (pub.rollen || []).map(x => '<div class="srow' + (x.tod ? ' tot' : '') + '">' + rollenBild(x.rolle, 'mini') +
       '<span class="n">' + esc(nmP(x.id)) + (gw.has(x.id) ? ' 🏆' : '') + '</span><span class="chip ' + x.seite + '">' + esc(rollenKurz(x.rolle)) + (x.inf ? ' · verwandelt' : '') + '</span></div>').join('') + '</div></div>' +
     '<div class="karte"><b>Was geschah</b>' + zeitleisteHtml(pub.log) + '</div>';
