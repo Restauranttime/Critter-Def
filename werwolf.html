@@ -451,6 +451,20 @@ function mixAuffuellen(G) {
 }
 function mitSitzen(mix) { return !!(mix.fuchs || mix.ritter); }
 
+const verlaufKey = p => p.name.trim().toLowerCase();
+const ROLLEN_TOLERANZ = 7;
+/* Wie schlecht wäre diese Rolle für jemanden, der zuletzt die Rollen v[0], v[1], … hatte? */
+function rollenStrafe(v, rolle) {
+  if (!v || !v.length) return 0;
+  const wolf = r => WOLF_ROLLEN.includes(r), mehr = ROLLEN[rolle] && ROLLEN[rolle].mehr;
+  let s = 0;
+  if (v[0] === rolle) s += mehr ? 4 : 10;
+  if (v[1] === rolle) s += mehr ? 1 : 4;
+  if (v[2] === rolle && !mehr) s += 1;
+  if (wolf(rolle) && wolf(v[0])) s += 6;
+  if (wolf(rolle) && wolf(v[0]) && wolf(v[1])) s += 8;
+  return s;
+}
 function rollenVerteilen(G) {
   const liste = [];
   for (const r of ROLLEN_REIHE) for (let i = 0; i < (G.mix[r] || 0); i++) liste.push(r);
@@ -460,16 +474,33 @@ function rollenVerteilen(G) {
   const testspiel = G.players.some(p => p.bot);
   G.ohneWolf = !!(testspiel && G.testOhneWolf) || (!!G.opts.ohneWolf && rnd() < 1 / 12);
   if (G.ohneWolf) for (let i = 0; i < liste.length; i++) if (WOLF_ROLLEN.includes(liste[i]) || liste[i] === 'wolfshund') liste[i] = 'dorfbewohner';
-  const m = mischen(liste);
   // Testspiele: Ein Spieler kann eine feste Rolle bekommen (G.feste: Spieler-ID -> Rolle)
-  const fix = new Set();
-  for (const pid of Object.keys(G.feste || {})) {
-    const i = G.players.findIndex(p => p.id === pid), r = G.feste[pid];
-    if (i < 0 || !r) continue;
-    const j = m.findIndex((x, k) => x === r && !fix.has(k));
-    if (j < 0) continue;
-    const t = m[i]; m[i] = m[j]; m[j] = t; fix.add(i);
+  const festLegen = m => {
+    const fix = new Set();
+    for (const pid of Object.keys(G.feste || {})) {
+      const i = G.players.findIndex(p => p.id === pid), r = G.feste[pid];
+      if (i < 0 || !r) continue;
+      const j = m.findIndex((x, k) => x === r && !fix.has(k));
+      if (j < 0) continue;
+      const t = m[i]; m[i] = m[j]; m[j] = t; fix.add(i);
+    }
+    return m;
+  };
+  // Damit niemand ständig dieselbe Rolle hat: Mischungen, bei denen jemand dieselbe Rolle wie in den letzten
+  // Runden bekäme (G.verlauf: Name -> letzte Rollen), werden meistens verworfen, aber nicht immer. Sonst wüsste
+  // jeder, dass die Wölfe der letzten Runde diesmal sicher keine sind. Wiederholungen werden etwa dreimal seltener.
+  G.verlauf = G.verlauf || {};
+  let m = null, besteStrafe = Infinity;
+  for (let versuch = 0; versuch < 300; versuch++) {
+    const k = festLegen(mischen(liste));
+    const s = G.players.reduce((sum, p, i) => sum + rollenStrafe(G.verlauf[verlaufKey(p)], k[i]), 0);
+    if (s < besteStrafe) { besteStrafe = s; m = k; }
+    if (rnd() < Math.exp(-s / ROLLEN_TOLERANZ)) { m = k; break; }
   }
+  G.players.forEach((p, i) => {
+    const key = verlaufKey(p);
+    G.verlauf[key] = [m[i]].concat(G.verlauf[key] || []).slice(0, 3);
+  });
   G.players.forEach((p, i) => {
     p.role = m[i]; p.faction = ROLLEN[p.role].team; p.alive = true; p.news = [];
     delete p.lover; delete p.lostPower; delete p.infiziert; delete p.zaeh; delete p.depp; delete p.tod; delete p.wahl;
@@ -1111,7 +1142,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '12';
+const APP_V = '13';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -1888,7 +1919,7 @@ async function hostNeu() {
   if (HS.laden) return;
   HS.laden = true; render();
   await TON.init();
-  G = neuesSpiel(); Object.assign(G.opts, ST.get('opts', {})); HS.lastPriv = {}; HS.fremd = new Set(); HS.stimmen = new Set(); HS.online = new Set();
+  G = neuesSpiel(); Object.assign(G.opts, ST.get('opts', {})); G.verlauf = ST.get('verlauf', {}); HS.lastPriv = {}; HS.fremd = new Set(); HS.stimmen = new Set(); HS.online = new Set();
   H = makeHost(HOST_H);
   try { await H.create(); }
   catch (e) { HS.laden = false; H = null; G = null; toast(netErrorText(e), 6000); render(); return; }
@@ -1914,6 +1945,7 @@ function spielStarten() {
   const c = mixPruefen(G);
   if (!c.ok) { toast(c.text); return; }
   rollenVerteilen(G);
+  if (!testSpiel()) ST.set('verlauf', G.verlauf);
   G.statDone = false; G.endeGesagt = false;
   HS.screen = 'spiel'; HS.fremd = new Set(); HS.lastReveal = null;
   push(); sichern(); laufen();
