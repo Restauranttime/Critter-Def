@@ -1,0 +1,22 @@
+{
+  "name": "Schmugglerbucht",
+  "short_name": "Schmugglerbucht",
+  "start_url": "schmugglerbucht.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07363d",
+  "theme_color": "#07363d",
+  "icons": [
+    {
+      "src": "schmugglerbucht-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "schmugglerbucht-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Schmugglerbucht</title>
+<meta name="claude:search" content="Schmugglerbucht ist ein Wort-Partyspiel auf Deutsch für zwei Teams mit 4 bis 12 Leuten. Kapitäne geben Ein-Wort-Hinweise, die Crew öffnet Kisten und entscheidet, ob sie die Beute sichert oder weiter riskiert. Nächtliche Bucht mit Holzkisten, Kraken gegen Möwen.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schmugglerbucht"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07363d">
+<link rel="apple-touch-icon" href="schmugglerbucht-icon-180.png">
+<link rel="icon" type="image/png" href="schmugglerbucht-icon-192.png">
+<link rel="manifest" href="schmugglerbucht.webmanifest">
+<style>
+:root{color-scheme:dark;--sea:#07363d;--deep:#04262b;--ink:#f3f7ee;--dim:#a9cdca;--k:#b18cff;--m:#ffd23f;--wood:#c98d52;--dark:#2b1707;--red:#ff6b57}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.45 "Avenir Next","Trebuchet MS",system-ui,sans-serif;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);touch-action:manipulation}
+h1,h2{line-height:1.05;margin:0 0 10px;font-weight:800}h1{font-size:clamp(34px,8vw,52px)}h2{font-size:26px}p{margin:0 0 12px}
+button,input,select{font:inherit;color:inherit;min-height:46px;border-radius:12px;border:2px solid #4b8c8d;background:#0d4a51;padding:8px 16px}
+button{font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.4}
+.go{background:var(--ink);color:var(--deep);border-color:var(--ink)}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+[hidden]{display:none!important}.wrap{max-width:720px;margin:auto;padding:20px}
+.on{background:var(--ink);color:var(--deep);border-color:var(--ink)}
+#game,#cap{padding:10px 14px;max-width:1240px;margin:auto;height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.top{display:flex;gap:10px;justify-content:space-between}
+.team{flex:1;display:flex;align-items:center;gap:10px;padding:6px 12px;border-radius:14px;background:var(--deep);border:3px solid transparent;opacity:.65}
+.team.act{border-color:var(--c);opacity:1}.team svg{width:40px;height:40px;flex:none;color:var(--c)}.team b{font-size:30px;margin-left:auto}.team small{display:block;color:var(--dim)}
+.grid{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:9px}
+.box{position:relative;border:3px solid #7d4f24;border-radius:7px;padding:3px;background:repeating-linear-gradient(0deg,#0000 0 31%,#7d4f24 31% 33%),var(--wood);color:var(--dark);font-size:clamp(13px,1.9vw,23px);line-height:1.1;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;overflow:hidden}
+.box span{background:#f6e3bd;border-radius:4px;padding:4px 5px;max-width:100%}
+.box svg{width:34px;height:34px;flex:none;margin-bottom:2px}.box.sel{outline:4px solid #fff;transform:scale(1.04);z-index:1}
+.box.t0{background:var(--k);border-color:#6f49c4}.box.t1{background:var(--m);border-color:#b48a00}.box.t2{background:#7fe0c3;border-color:#2f9a7c}.box.t3{background:var(--red);border-color:#a02918}.box.t4{background:#38666a;border-color:#29504f;color:#e4efec}
+.box.t0 span,.box.t1 span,.box.t2 span,.box.t3 span,.box.t4 span{background:none}.box.done{opacity:.28}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:var(--deep);border-radius:14px;padding:8px 12px}
+#msg{flex:1 1 220px;font-weight:700}#clock{font-size:22px;font-variant-numeric:tabular-nums}
+#code{font-size:20px;letter-spacing:.08em}.low{color:var(--red)}
+@media(max-width:700px),(orientation:portrait){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.box{font-size:clamp(13px,2.7vw,24px)}}
+@media(max-width:700px){#game,#cap{padding:8px}.box{font-size:13px;padding:1px}.box span{padding:3px 2px}.box svg{width:24px;height:24px}.team{padding:4px 8px}.team svg{width:28px;height:28px}.team small{font-size:13px}.team b{font-size:24px}button{padding:6px 11px}}
+.scene{display:block;width:100%;height:38vh;min-height:210px}li{margin-bottom:7px}ul{padding-left:20px}
+#over{position:fixed;inset:0;background:#04262bee;display:grid;place-items:center;text-align:center;padding:20px;z-index:5}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+
+<section id="start">
+<svg class="scene" viewBox="0 0 900 340" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="900" height="340" fill="#0b5560"/><circle cx="690" cy="85" r="46" fill="#fff3c4"/><path d="M0 230 130 90 235 170 330 250H0ZM900 220 800 120 700 250H900Z" fill="#052b31"/><rect y="235" width="900" height="105" fill="#07363d"/><path d="M600 262h180M630 282h120M660 302h60" stroke="#fff3c4" stroke-width="5" stroke-linecap="round" opacity=".6"/><path d="M365 225h190l-28 48H395Z" fill="#7d4f24"/><path d="M455 222V95" stroke="#c98d52" stroke-width="8"/><path d="M463 100q95 45 72 108h-72Z" fill="#f6e3bd"/><path d="M447 120q-55 35-52 88h52Z" fill="#ff6b57"/><g fill="#c98d52" stroke="#7d4f24" stroke-width="5"><path d="M70 262h70v58H70ZM148 262h70v58h-70ZM108 204h70v58h-70Z"/></g><path d="M250 330q0-60 25-60t18 28M310 335q-5-80 28-78t12 36" fill="none" stroke="#b18cff" stroke-width="15" stroke-linecap="round"/><path d="M560 75q18-20 32 0 16-20 34 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+<div class="wrap"><h1>Schmugglerbucht</h1><p>Kraken gegen Möwen: ein Hinweis, viele Kisten und die Frage, wie gierig ihr seid.</p>
+<p><b>Wörter</b></p><div class="row" id="packs"><button data-p="M">Gemischt</button><button data-p="A">Alltag</button><button data-p="F">Fußball</button></div><br>
+<p><b>Zeit pro Zug</b></p><div class="row" id="times"><button data-t="0">Ohne</button><button data-t="60">60 s</button><button data-t="90">90 s</button><button data-t="120">2 min</button></div><br>
+<div class="row"><button class="go" id="new">Neues Spiel</button><button id="resume">Weiterspielen</button><button id="tocap">Ich bin Kapitän</button></div><br>
+<h2>So geht’s</h2><ul>
+<li>Zwei Teams, je ein Kapitän. Das iPad liegt für alle sichtbar in der Mitte.</li>
+<li>Beide Kapitäne öffnen denselben Link am eigenen Handy, tippen auf „Ich bin Kapitän“ und geben den Code vom iPad ein. Nur sie sehen, was in den Kisten steckt.</li>
+<li>Der Kapitän sagt <b>genau ein Wort</b>, ohne Zahl. Es darf nicht auf den Kisten stehen.</li>
+<li>Die Crew öffnet Kisten. Die erste eigene bringt 1 Punkt, die zweite 2, die dritte 3 und so weiter. Nach jeder Kiste: <b>Beute sichern</b> oder weiter riskieren?</li>
+<li><b>Perle:</b> 3 Punkte Beute für jeden, der sie findet. <b>Leere Kiste:</b> Beute weg, Zug vorbei.</li>
+<li><b>Fremde Kiste:</b> Beute weg und 1 Punkt für die anderen. <b>Zoll:</b> Beute weg und 2 Punkte Strafe.</li>
+<li>Sind alle 7 Kisten eines Teams offen, bekommt es 3 Punkte extra und die Runde endet. Die meisten Punkte gewinnen.</li></ul></div></section>
+
+<section id="game" hidden><div class="top" id="teams"></div><div class="grid" id="grid"></div>
+<div class="bar"><div id="msg" aria-live="polite"></div><span id="clock"></span><button class="go" id="bank">Beute sichern</button><button id="undo">Zurück</button><span>Code <b id="code"></b></span><button id="menu">Menü</button></div></section>
+
+<section id="join" class="wrap" hidden><h1>Kapitänskarte</h1><p>Gib den Code ein, der unten am iPad steht. Zeig dein Handy niemandem aus der Crew.</p><div class="row"><input id="incode" aria-label="Code" placeholder="z. B. MKRT1" autocapitalize="characters" autocomplete="off" autocorrect="off" maxlength="8"><button class="go" id="dojoin">Karte zeigen</button><button class="home">Zurück</button></div><p id="err" class="low"></p></section>
+<section id="cap" hidden><div class="bar"><b id="capinfo"></b><span>Violett: Kraken, Gelb: Möwen, Grün: Perle, Rot: Zoll. Geöffnete Kisten antippen zum Abhaken.</span></div><div class="grid" id="cgrid"></div><div class="bar"><button id="cnext" class="go">Nächste Runde</button><button class="home">Schließen</button></div></section>
+<div id="over" hidden><div><h1 id="wtitle"></h1><p id="wtext"></p><div class="row" style="justify-content:center"><button class="go" id="next">Nächste Runde</button><button id="wundo">Letzten Zug zurück</button><button id="wmenu">Menü</button></div></div></div>
+
+<script>{
+const A=`Anker Apfel Bank Birne Blatt Brille Brücke Burg Dach Decke Drachen Eis Feder Fenster Flasche Flügel Gabel Geist Glocke Gras Hahn Hammer Honig Hose Insel Jäger Kaffee Kaktus Kamin Karte Käse Kater Kerze Kette Kino Kissen Klavier Knopf Koffer König Kran Kreuz Krone Kugel Lampe Leiter Linse Löffel Löwe Magnet Mantel Maske Maus Messer Mond Motor Mühle Mutter Nadel Nagel Nebel Netz Nuss Ofen Papier Pfanne Pfeffer Pfeife Pflaster Pilz Pinsel Pirat Pumpe Puppe Rakete Regen Ring Ritter Rose Rucksack Säge Salz Sand Sattel Schatten Schere Schiene Schlange Schloss Schnee Schraube Schuh Schule Seife Seil Sekt Spiegel Spinne Stern Stempel Strand Strauß Strom Tafel Tasche Taxi Teppich Tiger Toast Tunnel Turm Uhr Vampir Vulkan Wald Wecker Welle Wein Wolke Wurm Wüste Zahn Zebra Zelt Zirkus Zitrone Zwiebel Zug Sauna Grill Knödel Schnitzel Kürbis Pyramide Roboter Friseur Kellner Polizei Feuerwehr Lift Skipiste Gletscher Traktor Fasching Hochzeit Lotto Diät Kater-Bier Pyjama Schnarchen Selfie Akku Passwort Drucker Fernseher Heizung Rasenmäher Gummi Kleber Lawine Fallschirm Zauberer Detektiv Zwerg`.split(' ').filter(w=>w!=='Kater-Bier');
+const F=`Abseits Elfmeter Eckball Einwurf Tormann Stürmer Libero Sechser Flanke Kopfball Hattrick Eigentor Freistoß Mauer Pfosten Latte Derby Pokal Meister Abstieg Aufstieg Trainer Kapitän Joker Ersatzbank Kabine Halbzeit Anpfiff Abpfiff Schiri Videobeweis Pfiff Foul Schwalbe Grätsche Dribbling Tunnler Doppelpass Konter Pressing Abwehr Mittelfeld Trikot Stutzen Stollen Schienbein Handschuh Stadion Tribüne Fankurve Schal Gesang Rasen Tornetz Transfer Ablöse Vertrag Berater Scout Talent Nachspiel Verlänge­rung Auslosung Gruppe Finale Tabelle Rekord Torjubel Fallrück­zieher Lupfer Ballbesitz Taktik Physio Zeitspiel`.split(' ');
+const $=i=>document.getElementById(i),N=['Kraken','Möwen'],C=['var(--k)','var(--m)'];
+const I=['<path d="M20 4c-9 0-13 7-11 15l-5 13q6 3 9-5l2 9q4 1 5-6 1 7 5 6l2-9q3 8 9 5l-5-13C33 11 29 4 20 4Z" fill="currentColor"/><circle cx="15" cy="16" r="2.5" fill="#fff"/><circle cx="25" cy="16" r="2.5" fill="#fff"/>','<path d="M2 17q9-11 18 0 9-11 18 0-10-3-14 6l-4 9-4-9Q12 14 2 17Z" fill="currentColor"/>','<path d="M4 20q16-22 32 0-16 22-32 0Z" fill="#fff" opacity=".7"/><circle cx="20" cy="20" r="8" fill="#fff" stroke="#2f9a7c" stroke-width="2"/>','<path d="M20 3 35 9q0 20-15 28Q5 29 5 9Z" fill="currentColor"/><path d="M13 20h14" stroke="#fff" stroke-width="5"/>','<path d="M10 10 30 30M30 10 10 30" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>'].map(p=>`<svg viewBox="0 0 40 40" aria-hidden="true">${p}</svg>`);
+const L='BCDFGHKLMNPRSTVWXZ',KEY='schmugglerbucht1';
+const rng=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
+const mix=(a,r)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// Gleicher Code ergibt auf jedem Gerät dieselben Kisten, ganz ohne Server.
+const deal=(base,round)=>{const p=base[0],all=p==='A'?A:p==='F'?F:[...A,...F],w=mix(all,rng(base)),per=Math.floor(w.length/24),lap=Math.floor((round-1)/per),src=lap?mix(all,rng(base+lap)):w,o=(round-1)%per*24;
+ return{words:src.slice(o,o+24),key:mix([...Array(7).fill(0),...Array(7).fill(1),2,2,3,3,...Array(6).fill(4)],rng(base+'#'+round))}};
+const P=n=>n===1?'1 Punkt':n+' Punkte';
+let s=null,sel=-1,pack='M',time=0,left=0,tick,cap=null;
+const load=()=>{try{const d=JSON.parse(localStorage.getItem(KEY));if(d){s=d.s;pack=d.pack;time=d.time}}catch{}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({s,pack,time}))}catch{}};
+const show=id=>{for(const x of['start','game','join','cap'])$(x).hidden=x!==id;$('over').hidden=true;scrollTo(0,0);clearInterval(tick);
+ if(id==='start'){$('resume').hidden=!s;document.querySelectorAll('#packs button').forEach(b=>b.classList.toggle('on',b.dataset.p===pack));document.querySelectorAll('#times button').forEach(b=>b.classList.toggle('on',+b.dataset.t===time))}};
+const clock=()=>{$('clock').textContent=time&&!s.over?`${left/60|0}:${String(left%60).padStart(2,'0')}`:'';$('clock').className=left<=10?'low':''};
+const startClock=()=>{clearInterval(tick);left=time;clock();if(time&&!s.over)tick=setInterval(()=>{left--;clock();if(left<=0){snap();s.score[s.turn]+=s.haul;pass(`Zeit um, ${P(s.haul)} gesichert.`);draw()}},1000)};
+const round=(base,r,wins)=>{s={base,round:r,wins,open:[],turn:(r-1)%2,score:[0,0],haul:0,n:0,over:false,msg:'',hist:[]};s.msg=`${N[s.turn]} beginnen. Kapitän, dein Wort!`;sel=-1;show('game');draw();startClock()};
+const snap=()=>{const{hist,...r}=s;hist.push(JSON.stringify(r));if(hist.length>30)hist.shift()};
+const pass=m=>{s.haul=0;s.n=0;s.turn^=1;s.msg=`${m} ${N[s.turn]} sind dran.`;startClock()};
+const undo=()=>{if(!s.hist.length)return;const h=s.hist,r=JSON.parse(h.pop());s={...r,hist:h};sel=-1;$('over').hidden=true;draw();startClock()};
+const openBox=i=>{const{key}=deal(s.base,s.round),k=key[i],t=s.turn;snap();s.open.push(i);
+ if(k===t){s.n++;s.haul+=s.n;s.msg=`Treffer! ${P(s.haul)} Beute. Sichern oder weiter?`}
+ else if(k===2){s.haul+=3;s.msg=`Perle! ${s.haul} Punkte Beute. Sichern oder weiter?`}
+ else if(k===3){s.score[t]=Math.max(0,s.score[t]-2);pass('Zoll! Beute weg und 2 Punkte Strafe.')}
+ else if(k===4)pass('Leere Kiste, Beute weg.');
+ else{s.score[k]++;pass(`Kiste der ${N[k]}, 1 Punkt für sie.`)}
+ for(const q of[0,1])if(!s.over&&key.every((x,j)=>x!==q||s.open.includes(j))){if(k===t)s.score[t]+=s.haul;s.haul=0;s.score[q]+=3;s.over=true;s.last=q;const[a,b]=s.score;if(a!==b)s.wins[a>b?0:1]++;s.msg='Runde vorbei.';clearInterval(tick)}
+ draw()};
+const box=(w,c,ic)=>`<button class="box ${c}">${ic||''}<span>${w}</span></button>`;
+const draw=()=>{const{words,key}=deal(s.base,s.round);
+ $('teams').innerHTML=N.map((n,t)=>`<div class="team ${s.turn===t&&!s.over?'act':''}" style="--c:${C[t]}">${I[t]}<div>${n}<small>noch ${key.filter((k,i)=>k===t&&!s.open.includes(i)).length} Kisten, ${s.wins[t]} ${s.wins[t]===1?'Sieg':'Siege'}</small></div><b>${s.score[t]}</b></div>`).join('');
+ $('grid').innerHTML=words.map((w,i)=>s.open.includes(i)?box(w,'t'+key[i],I[key[i]]):box(w,sel===i?'sel':'')).join('');
+ [...$('grid').children].forEach((b,i)=>b.onclick=()=>{if(s.over||s.open.includes(i))return;if(sel===i){sel=-1;openBox(i)}else{sel=i;draw();$('msg').textContent=`„${words[i]}“ öffnen? Nochmal tippen.`}});
+ $('msg').textContent=s.msg;$('bank').textContent=s.haul?`${P(s.haul)} sichern`:'Zug beenden';$('bank').disabled=s.over;$('undo').disabled=!s.hist.length;$('code').textContent=s.base+s.round;clock();
+ if(s.over){const[a,b]=s.score;$('wtitle').textContent=a===b?'Unentschieden!':`${N[a>b?0:1]} gewinnen!`;$('wtext').textContent=`Kraken ${a}, Möwen ${b}. Alle Kisten der ${N[s.last]} sind offen (+3).`;$('over').hidden=false}save()};
+const drawCap=()=>{const{words,key}=deal(cap.base,cap.round);$('capinfo').textContent=`Code ${cap.base}${cap.round}`;$('cgrid').innerHTML=words.map((w,i)=>box(w,`t${key[i]}${cap.done.has(i)?' done':''}`,I[key[i]])).join('');[...$('cgrid').children].forEach((b,i)=>b.onclick=()=>{cap.done.has(i)?cap.done.delete(i):cap.done.add(i);drawCap()})};
+$('packs').onclick=e=>{if(e.target.dataset.p){pack=e.target.dataset.p;save();show('start')}};
+$('times').onclick=e=>{if(e.target.dataset.t){time=+e.target.dataset.t;save();show('start')}};
+$('new').onclick=()=>round(pack+Array.from({length:3},()=>L[Math.random()*L.length|0]).join(''),1,[0,0]);
+$('resume').onclick=()=>{show('game');sel=-1;draw();startClock()};
+$('bank').onclick=()=>{const h=s.haul;snap();s.score[s.turn]+=h;sel=-1;pass(h?`${P(h)} gesichert.`:'Zug beendet.');draw()};
+$('undo').onclick=$('wundo').onclick=undo;$('menu').onclick=$('wmenu').onclick=()=>show('start');
+$('next').onclick=()=>round(s.base,s.round+1,s.wins);
+$('tocap').onclick=()=>{$('err').textContent='';show('join');$('incode').focus()};
+$('dojoin').onclick=()=>{const m=/^([AFM][A-Z]{3})([1-9]\d{0,2})$/.exec($('incode').value.toUpperCase().replace(/[^A-Z0-9]/g,''));if(!m){$('err').textContent='Der Code hat 4 Buchstaben und eine Zahl, zum Beispiel MKRT1.';return}cap={base:m[1],round:+m[2],done:new Set()};show('cap');drawCap()};
+$('incode').onkeydown=e=>{if(e.key==='Enter')$('dojoin').click()};
+$('cnext').onclick=()=>{cap.round++;cap.done.clear();drawCap()};
+document.querySelectorAll('.home').forEach(b=>b.onclick=()=>show('start'));
+load();show('start');
+}</script></body></html>
