@@ -39,6 +39,11 @@ Hänge an jeden Prompt noch an: `portrait format 2:3, single character centered,
 | `urwolf.jpg` | Urwolf | an ancient grey werewolf, huge and scarred, with glowing red eyes, ritual markings, dark mist pouring from its jaws |
 | `boeser.jpg` | Großer böser Wolf | an enormous black wolf with a hungry grin and huge drooling jaws, bones at its feet, looming over the village |
 | `wolfshund.jpg` | Wolfshund | a large shaggy wolfdog sitting between a lit house door and the dark forest, one eye calm brown, one eye wild yellow |
+| `saeufer.jpg` | Dorfsäufer | a staggering drunk villager with a crooked hat raising a glowing bottle, hiccup bubbles floating |
+| `wirtin.jpg` | Wirtin | a stout innkeeper woman with an apron and hair bun raising two foaming beer steins, warm tavern light |
+| `pfarrer.jpg` | Pfarrer | a village priest in a long cassock and round hat sprinkling glowing holy water, small golden cross |
+| `tratsche.jpg` | Dorftratsche | a nosy old woman in a headscarf pressing her ear against a wooden door, warm light from the crack |
+| `totengraeber.jpg` | Totengräber | a gravedigger leaning on a shovel beside a fresh grave with a wooden cross, a lantern on the ground |
 | `rueckseite.jpg` | Kartenrückseite | an ornate dark card back design with a full moon and a howling wolf silhouette in the center, symmetrical, silver and deep blue |
 
 ## Hintergründe (Querformat 4:3, mindestens 2048 × 1536)
@@ -59,4 +64,4 @@ Hänge hier an: `landscape format 4:3, wide establishing shot, no characters in 
 
 ---
 
-Zusammen sind das **21 Bilder**. Am wichtigsten sind die 16 Rollenkarten, danach Rückseite, Hintergründe und App-Symbol.
+Zusammen sind das **26 Bilder**. Am wichtigsten sind die 21 Rollenkarten, danach Rückseite, Hintergründe und App-Symbol.

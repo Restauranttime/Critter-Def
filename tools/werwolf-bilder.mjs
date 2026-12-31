@@ -321,6 +321,59 @@ const BILDER = {
       `<ellipse cx="158" cy="268" rx="6.5" ry="3.2" fill="#ffc83a" filter="url(#leucht)" transform="rotate(-10 158 268)"/>`, 201);
   },
 
+  saeufer: () => {
+    const hut = 'M152 210 Q196 190 244 196 Q202 218 152 210 Z M174 206 Q172 178 196 172 Q220 172 226 200 Z';
+    const arm = 'M254 288 L266 278 Q292 258 290 232 L278 232 Q280 254 258 272 Z';
+    const flasche = 'M276 238 L276 214 Q276 206 282 204 L282 186 L290 186 L290 204 Q296 206 296 214 L296 238 Z';
+    return karte(glimmen(286, 222, 60, '#e8a33c', .45) + `<g transform="rotate(-13 200 560)">` + figur(mensch(), hut, arm, flasche) +
+      `<path d="M279 236 L279 220 Q286 214 293 220 L293 236 Z" fill="#e8a33c" opacity=".85" filter="url(#leucht)"/>` + `</g>` +
+      `<g fill="none" stroke="#f3ecd2" stroke-width="2" opacity=".85"><circle cx="300" cy="150" r="7"/><circle cx="318" cy="128" r="5"/><circle cx="330" cy="110" r="3.6"/></g>`, 221);
+  },
+
+  wirtin: () => {
+    const kopf = ellipse(200, 228, 22, 25, 0) + ellipse(200, 198, 13, 12, 0);
+    const kleid = glatt(sym([[200, 250], [214, 254], [236, 266], [254, 282], [260, 304], [252, 332], [248, 372], [272, 422], [292, 482], [304, 540], [308, 558], [200, 562]]));
+    const armR = 'M250 286 Q284 282 300 254 L310 262 Q298 298 256 308 Z', armL = 'M150 286 Q116 282 100 254 L90 262 Q102 298 144 308 Z';
+    const krug = x => `<path d="M${x - 16} 214 L${x + 16} 214 L${x + 14} 252 L${x - 14} 252 Z" fill="#c98a2e" filter="url(#leucht)"/>` +
+      `<path d="M${x + 15} 222 Q${x + 28} 224 ${x + 27} 236 Q${x + 26} 246 ${x + 14} 246" fill="none" stroke="#c98a2e" stroke-width="4"/>` +
+      `<ellipse cx="${x}" cy="212" rx="19" ry="7" fill="#f4efe2"/><circle cx="${x - 8}" cy="207" r="5" fill="#f4efe2"/><circle cx="${x + 6}" cy="206" r="6" fill="#f4efe2"/>`;
+    return karte(glimmen(60, 420, 110, '#ffb347', .4) + glimmen(200, 230, 120, '#ffb347', .25) + figur(kleid, kopf, armR, armL) +
+      `<path d="M178 330 L222 330 L232 460 L168 460 Z" fill="#1a1d29"/>` + krug(306) + krug(94), 233);
+  },
+
+  pfarrer: () => {
+    const koerper = glatt(sym([[200, 204], [213, 207], [221, 219], [222, 234], [216, 247], [208, 255], [212, 262], [238, 268], [256, 280], [264, 300], [268, 350], [272, 420], [278, 500], [282, 556], [200, 560]]));
+    const hut = 'M144 212 Q200 196 256 212 Q200 226 144 212 Z M176 210 Q178 184 200 182 Q222 184 224 210 Z';
+    const arm = 'M262 290 Q290 270 300 236 L310 240 Q300 282 266 304 Z';
+    const wedel = 'M302 240 L326 196 L330 198 L306 242 Z';
+    let tropfen = '';
+    for (const [x, y, r] of [[334, 184, 5], [346, 170, 4], [326, 166, 3.5], [356, 188, 3.5], [342, 152, 3], [362, 166, 2.6], [320, 148, 2.6]])
+      tropfen += `<ellipse cx="${x}" cy="${y}" rx="${r * .7}" ry="${r}" fill="#9fdcff"/>`;
+    return karte(glimmen(336, 176, 60, '#59b8ff', .5) + figur(koerper, hut, arm, wedel) + `<circle cx="330" cy="194" r="7" fill="${SCHWARZ}"/>` +
+      `<g filter="url(#leucht)">${tropfen}</g>` + `<g fill="#e6cf86"><rect x="198" y="284" width="4" height="30" rx="1"/><rect x="190" y="292" width="20" height="4" rx="1"/></g>`, 247);
+  },
+
+  tratsche: () => {
+    const kopf = glatt([[200, 198], [220, 204], [230, 222], [228, 244], [216, 258], [204, 270, 1], [196, 258], [182, 250], [172, 232], [178, 208]]);
+    const zipfel = 'M204 266 L196 296 L206 294 L210 268 Z';
+    const kleid = glatt(sym([[200, 252], [214, 256], [236, 268], [254, 284], [260, 306], [252, 334], [248, 372], [270, 422], [288, 482], [298, 540], [302, 558], [200, 562]]));
+    const arm = 'M246 286 Q272 270 252 230 L240 230 Q254 264 238 280 Z';
+    const tuer = `<rect x="300" y="300" width="84" height="260" fill="#0b0e18" stroke="#2a2f45" stroke-width="4"/><rect x="314" y="320" width="56" height="70" fill="none" stroke="#1c2133" stroke-width="3"/>` +
+      `<rect x="314" y="410" width="56" height="120" fill="none" stroke="#1c2133" stroke-width="3"/><rect x="298" y="306" width="4" height="252" fill="#f2c46b" filter="url(#leucht)" opacity=".9"/>` +
+      `<circle cx="374" cy="440" r="3" fill="#f2c46b" filter="url(#leucht)"/>`;
+    return karte(glimmen(300, 440, 90, '#ffb347', .4) + tuer + `<g transform="translate(-28 0) rotate(7 200 560)">` + figur(kleid, kopf, zipfel, arm) + `</g>`, 259);
+  },
+
+  totengraeber: () => {
+    const koerper = `<g transform="translate(-26 0)">` + figur(mensch(), 'M150 216 Q196 202 242 216 Q196 228 150 216 Z M172 214 Q172 188 196 184 Q220 188 222 214 Z', 'M262 300 L292 300 L292 312 L262 316 Z') + `</g>`;
+    const schaufel = 'M263 196 L287 196 L287 204 L279 204 L279 522 L271 522 L271 204 L263 204 Z M258 520 L292 520 L296 562 L254 562 Z';
+    const grab = `<ellipse cx="108" cy="560" rx="78" ry="20" fill="${SCHWARZ}"/>`;
+    const kreuz = 'M102 466 L114 466 L114 556 L102 556 Z M84 486 L132 486 L132 497 L84 497 Z';
+    const laterne = 'M328 520 L352 520 L356 530 L352 560 L328 560 L324 530 Z M332 512 L348 512 L352 520 L328 520 Z';
+    return karte(glimmen(340, 538, 70, '#ffb347', .55) + figur(schaufel, kreuz, laterne) + koerper + grab +
+      `<rect x="329" y="529" width="22" height="25" rx="2" fill="#ffcf6b" filter="url(#leucht)"/>`, 271);
+  },
+
   /* ---------- Kartenrückseite ---------- */
   rueckseite: () => {
     const ecke = (x, y, sx, sy) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})" fill="none" stroke="#c9b98a" stroke-width="1.6"><path d="M0 40 Q0 0 40 0"/><path d="M8 40 Q8 8 40 8"/><circle cx="18" cy="18" r="4" fill="#c9b98a"/><path d="M40 0 l6 -4 l6 4 l-6 4 Z" fill="#c9b98a" stroke="none"/></g>`;

@@ -322,9 +322,19 @@ const ROLLEN = {
   dorfdepp: { name: 'Dorfdepp', team: 'dorf', sym: '🤪',
     text: 'Wählt dich das Dorf zur Hinrichtung, merken alle, dass du nur der Dorfdepp bist, und lassen dich laufen. Danach darfst du aber nie wieder abstimmen.' },
   ritter: { name: 'Ritter mit rostigem Schwert', kurz: 'Ritter', team: 'dorf', sym: '⚔️',
-    text: 'Fressen dich die Werwölfe, verletzt dein rostiges Schwert den ersten Werwolf links von dir. Er stirbt in der nächsten Nacht an Wundstarrkrampf.' }
+    text: 'Fressen dich die Werwölfe, verletzt dein rostiges Schwert den ersten Werwolf links von dir. Er stirbt in der nächsten Nacht an Wundstarrkrampf.' },
+  saeufer: { name: 'Dorfsäufer', kurz: 'Säufer', team: 'dorf', sym: '🍺',
+    text: 'Jede Nacht torkelst du betrunken in ein fremdes Haus und schläfst dort deinen Rausch aus. Wo, entscheidet der Zufall. Greifen die Wölfe dich zu Hause an, bist du nicht da und überlebst. Wird aber dein Gastgeber gefressen, stirbst du mit. Morgens erfährst du am Handy, wo du aufgewacht bist.' },
+  wirtin: { name: 'Wirtin', team: 'dorf', sym: '🍻',
+    text: 'Jede Nacht lädst du jemanden auf ein Bier ein, aber nicht zweimal hintereinander denselben. Dein Gast ist in dieser Nacht vor den Wölfen sicher, ist am nächsten Tag aber so verkatert, dass er nicht abstimmen darf.' },
+  pfarrer: { name: 'Pfarrer', team: 'dorf', sym: '✝️',
+    text: 'Einmal im Spiel darfst du nachts jemanden mit Weihwasser besprengen. Ist es ein Werwolf, stirbt er. Ist es keiner, stirbst du vor Schreck.' },
+  tratsche: { name: 'Dorftratsche', kurz: 'Tratsche', team: 'dorf', sym: '🗣️',
+    text: 'Jede Nacht lauschst du an einer Tür. Am Morgen verkündet der Erzähler dem ganzen Dorf dein Gerücht: Die Person sei ein Werwolf oder harmlos. Meistens stimmt das Gerücht, aber nicht immer, und auch du weißt nicht, ob es stimmt.' },
+  totengraeber: { name: 'Totengräber', team: 'dorf', sym: '⚰️',
+    text: 'Wenn du morgens die Gräber aushebst, erfährst du heimlich die Rolle des zuletzt Gestorbenen. Weil die Rollen der Toten sonst bis zum Ende geheim bleiben, weißt du damit mehr als alle anderen.' }
 };
-const ROLLEN_REIHE = ['werwolf', 'urwolf', 'boeser', 'weisser', 'wolfshund', 'dorfbewohner', 'seherin', 'hexe', 'jaeger', 'amor', 'beschuetzer', 'maedchen', 'fuchs', 'aeltester', 'dorfdepp', 'ritter'];
+const ROLLEN_REIHE = ['werwolf', 'urwolf', 'boeser', 'weisser', 'wolfshund', 'dorfbewohner', 'seherin', 'hexe', 'jaeger', 'amor', 'beschuetzer', 'maedchen', 'fuchs', 'aeltester', 'dorfdepp', 'ritter', 'saeufer', 'wirtin', 'pfarrer', 'tratsche', 'totengraeber'];
 const SONDER = ROLLEN_REIHE.filter(r => !ROLLEN[r].mehr);
 const WOLF_ROLLEN = ['werwolf', 'urwolf', 'boeser', 'weisser'];
 function rollenZiel(r) { const R = ROLLEN[r]; return R.ziel || (R.team === 'wolf' ? ZIEL_WOLF : ZIEL_DORF); }
@@ -374,6 +384,14 @@ const TEXTE = {
   jaeger_kein: 'Der Jäger sinkt zu Boden, ohne zu schießen.',
   hauptmann_tot: 'Der Hauptmann ist tot. Mit letzter Kraft bestimmt er seinen Nachfolger.',
   hauptmann_neu: 'Neuer Hauptmann von Sankt Georgen ist:',
+  wirtin_auf: 'Die Wirtin erwacht. Sie zapft ein Bier und lädt jemanden in ihre Stube ein.',
+  wirtin_zu: 'Die Wirtin schließt die Augen.',
+  pfarrer_auf: 'Der Pfarrer erwacht. Wird er heute Nacht sein Weihwasser versprühen?',
+  pfarrer_zu: 'Der Pfarrer schließt die Augen.',
+  tratsche_auf: 'Die Dorftratsche erwacht. Sie schleicht durch die Gassen und lauscht an einer Tür.',
+  tratsche_zu: 'Die Dorftratsche schließt die Augen.',
+  geruecht_wolf: 'Die Dorftratsche hat an einer Tür gelauscht. Jetzt flüstert sie jedem ins Ohr, ein Werwolf sei:',
+  geruecht_harmlos: 'Die Dorftratsche hat an einer Tür gelauscht. Jetzt erzählt sie jedem, völlig harmlos sei:',
   hauptmann_wahl: 'Sankt Georgen braucht einen Hauptmann. Beratet euch, und wählt ihn an eurem Handy. Seine Stimme zählt doppelt.',
   hauptmann_gewaehlt: 'Zum Hauptmann gewählt ist:',
   diskussion: 'Wer von euch ist eine Bestie? Beratet euch! Die Zeit läuft!',
@@ -419,15 +437,17 @@ const mitRolle = (G, r) => G.players.find(p => p.role === r);
 function aktiv(G, r) { const p = mitRolle(G, r); return p && p.alive && !p.lostPower ? p : null; }
 
 /* Vorschlag je nach Spielerzahl. Wolf-Sonderrollen ersetzen normale Werwölfe. */
-const VORSCHLAG = [['seherin', 4], ['hexe', 6], ['jaeger', 7], ['amor', 8], ['beschuetzer', 9], ['maedchen', 10], ['aeltester', 11],
-  ['urwolf', 12], ['fuchs', 12], ['ritter', 13], ['dorfdepp', 15], ['boeser', 16], ['wolfshund', 17], ['weisser', 19]];
+const VORSCHLAG = [['seherin', 4], ['hexe', 6], ['jaeger', 7], ['amor', 8], ['beschuetzer', 9], ['saeufer', 9], ['maedchen', 10], ['aeltester', 11],
+  ['totengraeber', 11], ['urwolf', 12], ['fuchs', 12], ['tratsche', 13], ['ritter', 13], ['wirtin', 14], ['dorfdepp', 15], ['pfarrer', 15], ['boeser', 16], ['wolfshund', 17], ['weisser', 19]];
 function woelfeFuer(n) { return n <= 6 ? 1 : n <= 10 ? 2 : n <= 14 ? 3 : n <= 18 ? 4 : 5; }
 function rollenVorschlag(n) {
   const mix = {}; let w = woelfeFuer(n), sonder = 0;
+  // Etwa ein Fünftel bleiben einfache Dorfbewohner, sonst hätte fast jeder eine Fähigkeit
+  const maxSonder = n - woelfeFuer(n) - Math.max(1, Math.round(n * 0.2));
   for (const [r, ab] of VORSCHLAG) {
     if (n < ab) continue;
     if (WOLF_ROLLEN.includes(r)) { if (w > 1) { mix[r] = 1; w--; } }
-    else if (sonder + woelfeFuer(n) < n) { mix[r] = 1; sonder++; }
+    else if (sonder < maxSonder) { mix[r] = 1; sonder++; }
   }
   mix.werwolf = w;
   mix.dorfbewohner = Math.max(0, n - Object.values(mix).reduce((a, b) => a + b, 0));
@@ -508,7 +528,7 @@ function rollenVerteilen(G) {
   });
   Object.assign(G, { phase: 'start', sub: 0, nacht: 0, tag: 0, log: [], show: {}, req: null, winner: null,
     paar: null, hauptmann: null, hauptmannGewaehlt: false, hexeHeil: true, hexeGift: true, urwolfWeg: false,
-    fuchsAktiv: true, wolfTot: false, rostNacht: null, ritterId: null, lastSchutz: null, kraftWeg: false,
+    fuchsAktiv: true, wolfTot: false, rostNacht: null, ritterId: null, lastSchutz: null, lastBier: null, verkatert: null, pfarrerWeg: false, todNr: 0, kraftWeg: false,
     jaegerWarte: [], hmWarte: [], rolleOffen: false, N: {}, M: {}, T: {}, start: Date.now() });
   notiz(G, 'Rollen: ' + G.players.map(p => p.name + ' (' + rollenName(p.role) + ')').join(', ') + '.');
   if (G.ohneWolf) notiz(G, 'Überraschung: In dieser Runde gibt es gar keine Werwölfe. Nachts schlägt nur das Schicksal zu.', true);
@@ -542,11 +562,13 @@ function wer(G, id) { const p = P(G, id); return p ? p.name + ' (' + rollenName(
 
 /* ---------- Tod und Folgen ---------- */
 const TOD_TEXT = { woelfe: 'von den Werwölfen gefressen', boese: 'vom großen bösen Wolf gerissen', weiss: 'vom weißen Werwolf getötet',
-  gift: 'von der Hexe vergiftet', rost: 'am Wundstarrkrampf gestorben', kummer: 'vor Kummer gestorben', dorf: 'vom Dorf hingerichtet', jaeger: 'vom Jäger erschossen', raetsel: 'in der Nacht auf rätselhafte Weise gestorben' };
+  gift: 'von der Hexe vergiftet', rost: 'am Wundstarrkrampf gestorben', kummer: 'vor Kummer gestorben', dorf: 'vom Dorf hingerichtet', jaeger: 'vom Jäger erschossen', raetsel: 'in der Nacht auf rätselhafte Weise gestorben',
+  saeufer: 'beim Gastgeber mitgefressen worden', weihwasser: 'vom Weihwasser des Pfarrers verbrannt', schreck: 'vor Schreck gestorben, weil das Weihwasser einen Unschuldigen traf' };
 function toeten(G, id, wie) {
   const p = P(G, id);
   if (!p || !p.alive) return [];
-  p.alive = false; p.tod = { wie, wann: abschnitt(G) };
+  G.todNr = (G.todNr || 0) + 1;
+  p.alive = false; p.tod = { wie, wann: abschnitt(G), nr: G.todNr };
   notiz(G, wer(G, id) + ' ist ' + TOD_TEXT[wie] + '.', true);
   const out = [{ id, wie }];
   if (istWolf(p)) G.wolfTot = true;
@@ -667,7 +689,7 @@ function woelfeErgebnis(r) {
    ========================================================================== */
 function wechsel(G, ph) {
   G.phase = ph; G.sub = 0;
-  if (ph === 'nacht') { G.nacht++; G.N = { schritte: nachtSchritte(G) }; }
+  if (ph === 'nacht') { G.verkatert = null; G.nacht++; G.N = { schritte: nachtSchritte(G) }; }
   if (ph === 'morgen') G.M = {};
   if (ph === 'tag') { G.tag = G.nacht; G.T = {}; }
   G.show = { tote: [] };
@@ -711,7 +733,7 @@ function nachtSchritte(G) {
   const m = G.mix, n = G.nacht, s = ['beginn'];
   if (n === 1 && m.amor) s.push('amor', 'verliebte');
   if (n === 1 && m.wolfshund) s.push('wolfshund');
-  for (const k of ['seherin', 'fuchs', 'beschuetzer']) if (m[k]) s.push(k);
+  for (const k of ['seherin', 'fuchs', 'beschuetzer', 'wirtin', 'pfarrer', 'tratsche']) if (m[k]) s.push(k);
   s.push('woelfe');
   if (m.urwolf) s.push('urwolf');
   if (m.weisser && n % 2 === 0) s.push('weisser');
@@ -814,6 +836,37 @@ const NACHT = {
       : 'Unter ' + namen + ' ist kein Werwolf. Du verlierst deine Spürnase für den Rest des Spiels.', knopf: 'Augen schließen', zeit: 30 });
     return true;
   },
+  async wirtin(G, io) {
+    const w = aktiv(G, 'wirtin'); if (!w) return false;
+    const ziele = lebendeIds(G).filter(i => i !== w.id && i !== G.lastBier);
+    if (!ziele.length) return false;
+    const ans = await frage(G, io, { type: 'wahl', ids: [w.id], titel: 'Wirtin', text: 'Wen lädst du heute auf ein Bier ein? Dein Gast ist diese Nacht vor den Wölfen sicher, darf morgen aber nicht abstimmen.' +
+      (G.lastBier && P(G, G.lastBier).alive ? ' (' + nm(G, G.lastBier) + ' war letzte Nacht dein Gast.)' : ''), ziele });
+    const z = erste(ans, w.id);
+    G.N.bier = z; G.lastBier = z;
+    notiz(G, z ? 'Die Wirtin (' + w.name + ') lädt ' + nm(G, z) + ' auf ein Bier ein.' : 'Die Wirtin (' + w.name + ') lädt niemanden ein.');
+    return true;
+  },
+  async pfarrer(G, io) {
+    const pf = aktiv(G, 'pfarrer'); if (!pf || G.pfarrerWeg) return false;
+    const ans = await frage(G, io, { type: 'wahl', ids: [pf.id], titel: 'Pfarrer', text: 'Willst du jemanden mit Weihwasser besprengen? Ist es ein Werwolf, stirbt er. Ist es keiner, stirbst du vor Schreck. Das geht nur einmal im Spiel.',
+      ziele: lebendeIds(G).filter(i => i !== pf.id), ohne: 'Diesmal nicht' });
+    const z = erste(ans, pf.id);
+    if (z) { G.N.weihwasser = z; G.pfarrerWeg = true; notiz(G, 'Der Pfarrer (' + pf.name + ') besprengt ' + nm(G, z) + ' mit Weihwasser.'); }
+    return true;
+  },
+  async tratsche(G, io) {
+    const t = aktiv(G, 'tratsche'); if (!t) return false;
+    const ans = await frage(G, io, { type: 'wahl', ids: [t.id], titel: 'Dorftratsche', text: 'An wessen Tür willst du lauschen? Morgen früh erzählt der Erzähler dem ganzen Dorf, was du gehört hast. Ob es stimmt, weißt du selbst nicht.',
+      ziele: lebendeIds(G).filter(i => i !== t.id) });
+    const z = erste(ans, t.id);
+    if (z) {
+      const wahr = istWolf(P(G, z)), stimmt = rnd() < 0.75;
+      G.N.geruecht = { id: z, wolf: stimmt ? wahr : !wahr };
+      notiz(G, 'Die Dorftratsche (' + t.name + ') lauscht bei ' + nm(G, z) + '. Ihr Gerücht wird ' + (stimmt ? 'stimmen' : 'falsch sein') + '.');
+    }
+    return true;
+  },
   async beschuetzer(G, io) {
     const b = aktiv(G, 'beschuetzer'); if (!b) return false;
     const ziele = lebendeIds(G).filter(i => i !== G.lastSchutz);
@@ -888,13 +941,25 @@ const NACHT = {
 };
 
 /* Was in der Nacht passiert ist: gibt alle Toten zurück (mit Liebeskummer) */
+const SAEUFER_ORTE = ['im Stall', 'auf dem Sofa', 'in der Badewanne', 'unter dem Küchentisch', 'im Hühnerstall', 'im Gemüsebeet', 'auf dem Dachboden', 'im Kleiderschrank'];
+const WOLFS_ANGRIFF = ['woelfe', 'boese', 'weiss', 'raetsel'];
 function nachtAufloesen(G) {
   const N = G.N, tote = [], schon = id => tote.some(t => t.id === id);
   const angriffe = [];
+  // Der Dorfsäufer schläft diese Nacht zufällig bei jemand anderem
+  const saeufer = aktiv(G, 'saeufer');
+  if (saeufer && N.saeuferBei === undefined) {
+    const andere = lebendeIds(G).filter(i => i !== saeufer.id);
+    N.saeuferBei = andere.length ? zufall(andere) : null;
+    N.saeuferOrt = zufall(SAEUFER_ORTE);
+  }
+  const weg = id => saeufer && id === saeufer.id && N.saeuferBei;
+  let saeuferGesucht = false;
   if (N.opfer) {
     const o = P(G, N.opfer);
     if (N.infekt) {
-      if (N.schutz === o.id) notiz(G, 'Der Beschützer bewahrt ' + o.name + ' vor dem Biss des Urwolfs.');
+      if (weg(o.id)) { saeuferGesucht = true; notiz(G, 'Der Urwolf will ' + o.name + ' beißen, doch der Dorfsäufer ist nicht zu Hause.'); }
+      else if (N.schutz === o.id || N.bier === o.id) notiz(G, o.name + ' entgeht dem Biss des Urwolfs.');
       else {
         o.faction = 'wolf'; o.infiziert = true; G.urwolfWeg = true;
         o.news.push('Der Urwolf hat dich heute Nacht gebissen. Du bist jetzt ein Werwolf! Ab der nächsten Nacht erwachst du mit den Wölfen. Deine alte Fähigkeit behältst du.');
@@ -908,7 +973,9 @@ function nachtAufloesen(G) {
   for (const [id, wie] of angriffe) {
     const p = P(G, id);
     if (!p || !p.alive || schon(id)) continue;
+    if (weg(id)) { saeuferGesucht = true; notiz(G, p.name + ' (Dorfsäufer) ist nicht zu Hause und entgeht dem Angriff.'); continue; }
     if (N.schutz === id) { notiz(G, p.name + ' wird vom Beschützer gerettet.'); continue; }
+    if (N.bier === id) { notiz(G, p.name + ' sitzt bei der Wirtin und ist sicher.'); continue; }
     if (N.heil === id) { notiz(G, p.name + ' wird vom Heiltrank der Hexe gerettet.'); continue; }
     if (p.role === 'aeltester' && !p.zaeh && p.faction === 'dorf') {
       p.zaeh = true; notiz(G, p.name + ' (Dorfältester) überlebt den Angriff.');
@@ -918,6 +985,21 @@ function nachtAufloesen(G) {
     tote.push({ id, wie });
   }
   if (N.gift && P(G, N.gift).alive && !schon(N.gift)) tote.push({ id: N.gift, wie: 'gift' });
+  // Weihwasser: trifft es einen Wolf, stirbt der Wolf, sonst der Pfarrer vor Schreck
+  if (N.weihwasser) {
+    const z = P(G, N.weihwasser), pf = mitRolle(G, 'pfarrer');
+    if (z && z.alive && istWolf(z)) { if (!schon(z.id)) tote.push({ id: z.id, wie: 'weihwasser' }); }
+    else if (pf && pf.alive && !schon(pf.id)) tote.push({ id: pf.id, wie: 'schreck' });
+  }
+  // Wird der Gastgeber des Säufers von den Wölfen gefressen, stirbt der Säufer mit
+  if (saeufer && N.saeuferBei && tote.some(t => t.id === N.saeuferBei && WOLFS_ANGRIFF.includes(t.wie)) && !schon(saeufer.id)) tote.push({ id: saeufer.id, wie: 'saeufer' });
+  if (saeufer && N.saeuferBei && !schon(saeufer.id)) {
+    saeufer.news.push('Du bist bei ' + nm(G, N.saeuferBei) + ' ' + N.saeuferOrt + ' aufgewacht. Was für eine Nacht!' +
+      (saeuferGesucht ? ' Zu Hause hängt deine Tür schief in den Angeln. Gut, dass du nicht da warst.' : ''));
+    notiz(G, 'Der Dorfsäufer (' + saeufer.name + ') schläft bei ' + nm(G, N.saeuferBei) + ' ' + N.saeuferOrt + '.');
+  }
+  // Der Gast der Wirtin ist morgen verkatert
+  if (N.bier) G.verkatert = N.bier;
   if (G.rostNacht === G.nacht) {
     const z = ersterWolfLinks(G, G.ritterId);
     if (z && !schon(z)) tote.push({ id: z, wie: 'rost' });
@@ -941,10 +1023,31 @@ async function phaseMorgen(G, io) {
       await io.halt(5000);
     },
     async () => { await jaegerUndHauptmann(G, io); },
-    async () => { G.show.tote = []; io.update(); }
+    async () => {
+      G.show.tote = []; io.update();
+      const g = G.N.geruecht, t = mitRolle(G, 'tratsche');
+      if (g && t && t.alive && P(G, g.id).alive) {
+        G.show.geruecht = g; io.update();
+        notiz(G, 'Gerücht der Dorftratsche: ' + nm(G, g.id) + (g.wolf ? ' sei ein Werwolf.' : ' sei harmlos.'));
+        await io.say(g.wolf ? 'geruecht_wolf' : 'geruecht_harmlos', [g.id]);
+        await io.halt(4000);
+      }
+      totengraeberGraebt(G); io.update();
+    }
   ]);
   const s = siegPruefen(G);
   if (s) beenden(G, s); else wechsel(G, 'tag');
+}
+function totengraeberGraebt(G) {
+  const tg = aktiv(G, 'totengraeber');
+  if (!tg || G.M.gegraben) return;
+  G.M.gegraben = true;
+  const bekannt = new Set((tg.wissen || []).map(w => w.name));
+  const tot = G.players.filter(p => !p.alive && p.id !== tg.id && !bekannt.has(p.name)).sort((a, b) => b.tod.nr - a.tod.nr)[0];
+  if (!tot) return;
+  (tg.wissen = tg.wissen || []).push({ name: tot.name, rolle: tot.role, nacht: G.nacht, tot: true, inf: !!tot.infiziert });
+  tg.news.push('Beim Ausheben des Grabes findest du heraus: ' + tot.name + ' war ' + rollenName(tot.role) + (tot.infiziert ? ', vom Urwolf in einen Werwolf verwandelt' : '') + '.');
+  notiz(G, 'Der Totengräber (' + tg.name + ') erfährt: ' + tot.name + ' war ' + rollenName(tot.role) + '.');
 }
 async function jaegerUndHauptmann(G, io) {
   let guard = 0;
@@ -1015,7 +1118,7 @@ async function hauptmannWahl(G, io) {
   await io.say('hauptmann_gewaehlt', [z]);
 }
 async function wahlRunde(G, io, o) {
-  const waehler = (o.waehler || lebende(G).filter(p => !p.depp).map(p => p.id));
+  const waehler = (o.waehler || lebende(G).filter(p => !p.depp && p.id !== G.verkatert).map(p => p.id));
   if (!waehler.length) return { gleich: [], punkte: {} };
   const ans = await frage(G, io, { type: 'stimme', ids: waehler, titel: o.titel, text: o.text, ziele: o.ziele, selbst: !!o.selbst, gewicht: !!o.gewicht });
   const stimmen = {}, punkte = {};
@@ -1040,7 +1143,7 @@ async function abstimmung(G, io) {
   G.show.titel = 'Abstimmung'; io.update();
   let e = await wahlRunde(G, io, { titel: 'Abstimmung', text: 'Wer soll hingerichtet werden?', ziele: lebendeIds(G), gewicht: true });
   if (e.gleich.length <= 1) { G.T.urteil = e.gleich[0] || null; return; }
-  const hm = G.hauptmann && P(G, G.hauptmann).alive ? G.hauptmann : null;
+  const hm = G.hauptmann && P(G, G.hauptmann).alive && G.hauptmann !== G.verkatert ? G.hauptmann : null;
   if (hm) {
     await io.say('hauptmann_entscheidet');
     const ans = await frage(G, io, { type: 'wahl', ids: [hm], titel: 'Hauptmann', text: 'Gleichstand! Du entscheidest, wer hingerichtet wird.', ziele: e.gleich });
@@ -1049,7 +1152,7 @@ async function abstimmung(G, io) {
     return;
   }
   await io.say('stichwahl');
-  const waehler = lebende(G).filter(p => !p.depp && !e.gleich.includes(p.id)).map(p => p.id);
+  const waehler = lebende(G).filter(p => !p.depp && p.id !== G.verkatert && !e.gleich.includes(p.id)).map(p => p.id);
   e = await wahlRunde(G, io, { titel: 'Stichwahl', text: 'Stichwahl: Wer soll hingerichtet werden?', ziele: e.gleich, waehler, gewicht: true });
   G.T.urteil = e.gleich.length === 1 ? e.gleich[0] : null;
 }
@@ -1103,6 +1206,8 @@ function privSicht(G, p) {
     if (istWolf(p) && p.rudelBekannt) v.rudel = G.players.filter(q => q.id !== p.id && istWolf(q) && q.rudelBekannt).map(q => ({ name: q.name, alive: q.alive }));
     if (p.role === 'hexe') v.traenke = { heil: G.hexeHeil, gift: G.hexeGift };
     if (p.wissen) v.wissen = p.wissen;
+    if (G.verkatert === p.id && (G.phase === 'morgen' || G.phase === 'tag')) v.verkatert = true;
+    if (p.role === 'pfarrer') v.weihwasser = !G.pfarrerWeg;
     if (p.role === 'fuchs') v.spuernase = G.fuchsAktiv;
     if (p.role === 'urwolf') v.biss = !G.urwolfWeg;
     if (p.role === 'wolfshund') v.wahl = p.wahl || null;
@@ -1142,7 +1247,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '13';
+const APP_V = '14';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -2110,6 +2215,8 @@ function hSpiel() {
   let mitte;
   if (s.reveal) mitte = revealHtml(s.reveal);
   else if (s.depp) mitte = '<div class="todkarte" style="border-color:rgba(217,167,76,.6)"><div class="kreuz">🤪</div><div class="n">' + esc(nm(G, s.depp)) + '</div><div class="mut">ist nur der Dorfdepp. Er lebt weiter, darf aber nie wieder abstimmen.</div></div>';
+  else if (s.geruecht) mitte = '<div class="todkarte" style="border-color:rgba(217,167,76,.6);background:linear-gradient(180deg,rgba(40,30,12,.9),rgba(12,10,6,.95))"><div class="kreuz">🗣️</div><div class="n">' + esc(nm(G, s.geruecht.id)) + '</div>' +
+    '<div class="mut" style="font-size:19px">' + (s.geruecht.wolf ? 'soll ein Werwolf sein, flüstert die Dorftratsche.' : 'soll völlig harmlos sein, erzählt die Dorftratsche.') + '</div><div class="mut klein" style="margin-top:6px">Ob das stimmt?</div></div>';
   else if (s.tote && s.tote.length) mitte = '<div class="grossinfo" style="font-size:26px">' + esc(s.toteText || '') + '</div><div class="todkarten">' + s.tote.map(id => '<div class="todkarte"><div class="kreuz">✝</div><div class="n">' + esc(nm(G, id)) + '</div></div>').join('') + '</div>';
   else if (ph === 'morgen' && s.toteText) mitte = '<div class="grossinfo">' + esc(s.toteText) + '</div>';
   else if (r && r.type === 'stimme') mitte = abstimmHtml(r);
@@ -2138,6 +2245,7 @@ function abstimmHtml(r) {
   return '<div class="grossinfo">' + esc(r.titel) + '</div><div class="fortschritt"><i style="width:' + Math.round(100 * f.length / r.ids.length) + '%"></i></div>' +
     '<div class="mut">' + f.length + ' von ' + r.ids.length + ' haben abgestimmt</div>' +
     '<div class="mixchips">' + r.ids.map(i => '<span class="chip' + (r.ans[i] !== undefined ? ' dorf' : '') + '">' + (r.ans[i] !== undefined ? '✓ ' : '… ') + esc(nm(G, i)) + '</span>').join('') + '</div>' +
+    (G.verkatert && P(G, G.verkatert) && P(G, G.verkatert).alive ? '<div class="mut">🍺 ' + esc(nm(G, G.verkatert)) + ' ist verkatert und stimmt nicht mit ab.</div>' : '') +
     '<button class="btn leise" data-h="auswerten">Jetzt auswerten</button>';
 }
 function revealHtml(rv) {
@@ -2389,9 +2497,11 @@ function karteVorne(pr) {
   if (pr.liebe) h.push(['rot', '❤ Du bist verliebt in ' + pr.liebe.name + (pr.liebe.alive ? '' : ' (tot)') + '.' + (pr.liebe.gemischt ? ' Ihr gehört zu verschiedenen Seiten und spielt zu zweit gegen alle.' : '')]);
   if (pr.rudel && pr.rudel.length) h.push(['', '🐺 Dein Rudel: ' + pr.rudel.map(w => w.name + (w.alive ? '' : ' ✝')).join(', ')]);
   if (pr.traenke) h.push(['', '🧪 Heiltrank: ' + (pr.traenke.heil ? 'noch da' : 'benutzt') + ' · Gifttrank: ' + (pr.traenke.gift ? 'noch da' : 'benutzt')]);
-  if (pr.wissen && pr.wissen.length) h.push(['', 'Was du weißt:<br>' + pr.wissen.map(w => 'Nacht ' + w.nacht + ': ' + esc(w.name) + (w.rolle ? ' ist ' + esc(rollenName(w.rolle)) : w.wolf ? ': Wolf dabei!' : ': kein Wolf')).join('<br>'), true]);
+  if (pr.wissen && pr.wissen.length) h.push(['', 'Was du weißt:<br>' + pr.wissen.map(w => 'Nacht ' + w.nacht + ': ' + esc(w.name) + (w.rolle ? (w.tot ? ' war ' : ' ist ') + esc(rollenName(w.rolle)) + (w.inf ? ' (verwandelt)' : '') : w.wolf ? ': Wolf dabei!' : ': kein Wolf')).join('<br>'), true]);
   if (pr.rolle === 'fuchs' && pr.spuernase === false) h.push(['', 'Deine Spürnase ist weg.']);
   if (pr.rolle === 'urwolf') h.push(['', pr.biss ? 'Dein Biss ist noch frei.' : 'Du hast deinen Biss schon benutzt.']);
+  if (pr.rolle === 'pfarrer') h.push(['', pr.weihwasser ? 'Dein Weihwasser ist noch voll.' : 'Du hast dein Weihwasser schon benutzt.']);
+  if (pr.verkatert) h.push(['gold', '🍺 Du bist verkatert und darfst heute nicht abstimmen.']);
   if (pr.zaeh) h.push(['', 'Du hast den ersten Angriff der Wölfe überlebt. Ein zweites Mal klappt das nicht.']);
   if (pr.depp) h.push(['gold', 'Du bist als Dorfdepp entlarvt und darfst nicht mehr abstimmen.']);
   if (pr.hm) h.push(['gold', '👑 Du bist Hauptmann. Deine Stimme zählt doppelt.']);
@@ -2465,6 +2575,7 @@ function pTag(pub, pr) {
   if (s.line) h += '<div class="karte serif" style="font-style:italic;font-size:18px">' + esc(s.line) + '</div>';
   if (pr.hm) h += '<div class="hinweis gold">👑 Du bist Hauptmann. Deine Stimme zählt doppelt.</div>';
   if (pr.depp) h += '<div class="hinweis gold">🤪 Du bist als Dorfdepp entlarvt und darfst nicht mehr abstimmen.</div>';
+  if (pr.verkatert) h += '<div class="hinweis gold">🍺 Du warst heute Nacht bei der Wirtin und bist so verkatert, dass du heute nicht abstimmen darfst.</div>';
   h += '<button class="btn gross" data-p="karte">Meine Rolle ansehen<small>Niemand darf zusehen</small></button>';
   h += '<div class="karte"><b>Noch im Dorf</b><div class="mixchips" style="justify-content:flex-start;margin-top:8px">' + pub.players.map(p => '<span class="chip"' + (p.alive ? '' : ' style="opacity:.4;text-decoration:line-through"') + '>' + (pub.hm === p.id ? '👑 ' : '') + esc(p.name) + '</span>').join('') + '</div>' +
     '<div class="mut klein" style="margin-top:10px">Im Spiel: ' + ROLLEN_REIHE.filter(r => pub.mix[r]).map(r => ROLLEN[r].sym + ' ' + (pub.mix[r] > 1 ? pub.mix[r] + '× ' : '') + esc(rollenKurz(r))).join(', ') + '</div></div>';
