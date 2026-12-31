@@ -56,6 +56,13 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **hexe_auf**: „Die Hexe erwacht. Sie sieht, wen es heute Nacht getroffen hat. Wird sie heilen? Oder töten?“
 - **hexe_zu**: „Die Hexe schließt die Augen.“
 
+- **wirtin_auf**: „Die Wirtin erwacht. Sie zapft ein Bier und lädt jemanden in ihre Stube ein.“
+- **wirtin_zu**: „Die Wirtin schließt die Augen.“
+- **pfarrer_auf**: „Der Pfarrer erwacht. Wird er heute Nacht sein Weihwasser versprühen?“
+- **pfarrer_zu**: „Der Pfarrer schließt die Augen.“
+- **tratsche_auf**: „Die Dorftratsche erwacht. Sie schleicht durch die Gassen und lauscht an einer Tür.“
+- **tratsche_zu**: „Die Dorftratsche schließt die Augen.“
+
 ## Morgen
 
 - **morgen**: „Die Sonne geht auf über Sankt Georgen. Öffnet alle die Augen.“
@@ -64,6 +71,8 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 - **mehr_opfer** → Namen: „Doch das Dorf ist kleiner geworden. In dieser Nacht starben:“
 - **und**: „und“ (nur das eine Wort, ohne Pause davor und danach)
 - **kummer** → Name: „Vor Kummer über den Verlust der großen Liebe stirbt auch:“
+- **geruecht_wolf** → Name: „Die Dorftratsche hat an einer Tür gelauscht. Jetzt flüstert sie jedem ins Ohr, ein Werwolf sei:“
+- **geruecht_harmlos** → Name: „Die Dorftratsche hat an einer Tür gelauscht. Jetzt erzählt sie jedem, völlig harmlos sei:“
 - **jaeger**: „Doch der Jäger reißt im Sterben seine Flinte hoch. Wen nimmt er mit in den Tod?“
 - **jaeger_schuss** → Name: „Ein Schuss hallt durch das Dorf. Getroffen ist:“
 - **jaeger_kein**: „Der Jäger sinkt zu Boden, ohne zu schießen.“
@@ -95,4 +104,4 @@ Sprich diese Sätze deshalb so, als käme danach noch ein Wort. Die Stimme bleib
 
 ---
 
-Zusammen sind das **57 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.
+Zusammen sind das **65 Aufnahmen**. Die Nacht-Sätze kommen in jeder Runde vor, die Sieg-Sätze nur am Ende. Fang am besten mit Spielbeginn, Nacht und Morgen an.

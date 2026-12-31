@@ -58,6 +58,7 @@ function makeIo(G, rnd, opt) {
       for (const id of r.ids) if (!api.P(G, id)) throw new Error('Anfrage an unbekannten Spieler');
       if (r.ziele && r.ziele.some(z => !api.P(G, z) || !api.P(G, z).alive)) throw new Error('Totes Ziel in Anfrage ' + r.titel);
       for (const id of r.ids) if (!api.P(G, id).alive && G.phase !== 'ende' && api.privSicht(G, api.P(G, id)).geist) throw new Error('Toter sieht vor seiner Entscheidung alle Rollen: ' + r.titel);
+      if (r.type === 'stimme' && G.verkatert && r.ids.includes(G.verkatert)) throw new Error('Verkaterter Gast darf abstimmen');
       JSON.stringify(G);
       for (let runde = 0; runde < 6; runde++) {
         for (const id of r.ids) {
