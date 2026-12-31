@@ -41,6 +41,13 @@ function makeIo(G, rnd, opt) {
     async say(k, ids) {
       tick();
       if (!api.TEXTE[k]) throw new Error('Ansage fehlt: ' + k);
+      // Überraschungsrunde: nie mehr Angriffe, als die Wölfe der Rollenliste schaffen könnten
+      if (k === 'morgen' && G.ohneWolf && G.N && G.N.raetsel) {
+        const max = 1 + (G.mix.boeser ? 1 : 0) + (G.mix.weisser && G.nacht % 2 === 0 ? 1 : 0);
+        if (G.N.raetsel.length > max) throw new Error('Unplausibel viele Angriffe ohne Wölfe: ' + G.N.raetsel.length + ' > ' + max);
+        const lebendVorher = G.players.filter(p => p.alive || (p.tod && p.tod.wann === 'Morgen ' + G.nacht)).length;
+        if (!G.N.raetsel.length && !G.mix.urwolf && lebendVorher >= 2) throw new Error('Nacht ohne Angriff, obwohl das Rudel immer angreift');
+      }
       ansagen.add(k);
       for (const i of ids || []) if (!api.P(G, i)) throw new Error('Name ohne Spieler bei ' + k);
       pruefe();

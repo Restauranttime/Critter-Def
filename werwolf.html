@@ -756,7 +756,8 @@ async function nachtSchritt(G, io, k) {
   G.show.titel = 'Nacht ' + G.nacht;
   await io.say(k === 'woelfe' && G.nacht === 1 ? 'woelfe_auf_erste' : k + '_auf');
   // Echte und vorgetäuschte Züge dauern ähnlich lang, damit niemand am Tempo etwas merkt.
-  const min = zwischen(8000, 14000), t0 = io.jetzt();
+  // Erfundene Wölfe (Überraschungsrunde) brauchen so lange wie echte, die sich erst einig werden müssen
+  const min = k === 'woelfe' && G.ohneWolf ? zwischen(18000, 38000) : zwischen(8000, 14000), t0 = io.jetzt();
   G.N.fertig = G.N.fertig || {};
   // Nach einem Neuladen des iPads wird ein schon erledigter Zug nicht wiederholt.
   const echt = G.N.fertig[k] !== undefined ? G.N.fertig[k] : await NACHT[k](G, io);
@@ -878,12 +879,9 @@ const NACHT = {
   },
   async woelfe(G, io) {
     if (G.ohneWolf) {
-      // Keine Wölfe: zufällig keiner, einer oder zwei Opfer. Der Ablauf sieht aus wie immer.
-      if (!G.N.raetsel) {
-        const al = mischen(lebendeIds(G));
-        G.N.raetsel = al.slice(0, Math.max(0, Math.min(al.length - 1, zwischen(0, 2))));
-        notiz(G, G.N.raetsel.length ? 'Das Schicksal trifft ' + G.N.raetsel.map(i => nm(G, i)).join(' und ') + '.' : 'Das Schicksal verschont das Dorf in dieser Nacht.');
-      }
+      // Keine Wölfe: Die erfundenen Wölfe greifen genau so an, wie die echten es laut Rollenliste könnten,
+      // damit niemand an der Zahl der Toten etwas merkt. Retten können die echten Rollen wie immer.
+      if (!G.N.raetsel) G.N.raetsel = scheinAngriffe(G);
       return false;
     }
     const w = lebende(G).filter(istWolf); if (!w.length) return false;
@@ -940,6 +938,21 @@ const NACHT = {
   }
 };
 
+/* Überraschungsrunde: Wen hätten die Wölfe aus der Rollenliste heute Nacht angegriffen?
+   Rudel: jede Nacht einer. Großer böser Wolf: ein Zweiter. Weißer Werwolf: in geraden Nächten manchmal einer.
+   Urwolf: einmal im Spiel statt des Rudelopfers ein scheinbarer Biss (dann stirbt niemand durch das Rudel). */
+function scheinAngriffe(G) {
+  const al = lebendeIds(G), m = G.mix, ziele = [];
+  if (al.length < 2) return ziele;
+  const neu = () => { const frei = al.filter(i => !ziele.includes(i)); return frei.length ? zufall(frei) : null; };
+  if (m.urwolf && !G.urwolfWeg && G.nacht > 1 && rnd() < 0.3) { G.urwolfWeg = true; notiz(G, 'Der erfundene Urwolf „beißt“: In dieser Nacht greift das Rudel niemanden an.'); }
+  else ziele.push(neu());
+  if (m.boeser && rnd() < 0.85) { const z = neu(); if (z) ziele.push(z); }
+  if (m.weisser && G.nacht % 2 === 0 && rnd() < 0.5) { const z = neu(); if (z) ziele.push(z); }
+  const echt = ziele.filter(Boolean);
+  notiz(G, echt.length ? 'Das Schicksal greift ' + echt.map(i => nm(G, i)).join(' und ') + ' an.' : 'Das Schicksal greift heute Nacht niemanden an.');
+  return echt;
+}
 /* Was in der Nacht passiert ist: gibt alle Toten zurück (mit Liebeskummer) */
 const SAEUFER_ORTE = ['im Stall', 'auf dem Sofa', 'in der Badewanne', 'unter dem Küchentisch', 'im Hühnerstall', 'im Gemüsebeet', 'auf dem Dachboden', 'im Kleiderschrank'];
 const WOLFS_ANGRIFF = ['woelfe', 'boese', 'weiss', 'raetsel'];
@@ -1247,7 +1260,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '14';
+const APP_V = '15';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
