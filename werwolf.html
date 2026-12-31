@@ -221,6 +221,15 @@ label.lbl { display: block; font-size: 13px; color: var(--muted); margin: 12px 0
   color: var(--text); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; touch-action: manipulation; }
 .wbtn.sel { background: linear-gradient(180deg, #b52a33, #7c1720); border-color: #ff6d74; color: #fff; }
 .wbtn.heil.sel { background: linear-gradient(180deg, #2f8a55, #1b5a36); border-color: #6fd39a; }
+.hxbox { border-radius: 16px; padding: 12px; margin: 12px 0; border: 2px solid; }
+.hxbox.retten { border-color: rgba(98,176,127,.6); background: rgba(47,138,85,.12); }
+.hxbox.toeten { border-color: rgba(204,64,72,.6); background: rgba(163,34,42,.12); }
+.hxbox .hxk { font-size: 24px; font-weight: 800; letter-spacing: .04em; display: flex; align-items: baseline; gap: 8px; }
+.hxbox.retten .hxk { color: #8fe0ae; } .hxbox.toeten .hxk { color: #ff8a90; }
+.hxbox .hxk small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--mut); }
+.hxbox p { font-size: 17px; margin: 6px 0 10px; }
+.hxbox .wahlgrid { margin-top: 6px; }
+.wbtn.nein.sel { background: rgba(255,255,255,.14); border-color: #d8d2c2; }
 .wbtn small { font-size: 12px; font-weight: 400; opacity: .85; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; }
 .aufgabe h2 { font-size: 28px; color: var(--moon); }
 .frist { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 4px 0 2px; }
@@ -306,7 +315,7 @@ const ROLLEN = {
   seherin: { name: 'Seherin', team: 'dorf', sym: '🔮',
     text: 'Jede Nacht wählst du einen Menschen und erfährst seine genaue Rolle.' },
   hexe: { name: 'Hexe', team: 'dorf', sym: '🧪',
-    text: 'Du hast einen Heiltrank und einen Gifttrank, jeden nur einmal im Spiel. Nachts siehst du, wen es getroffen hat, und kannst ihn retten, auch dich selbst. Mit dem Gift tötest du einen Menschen deiner Wahl. Beide Tränke in derselben Nacht sind erlaubt.' },
+    text: 'Du hast zwei Tränke, jeden nur einmal im Spiel. Mit dem Heiltrank RETTEST du: Nachts siehst du, wen die Wölfe angegriffen haben, und kannst ihn retten, auch dich selbst. Mit dem Gifttrank TÖTEST du einen Menschen deiner Wahl. Beide Tränke in derselben Nacht sind erlaubt.' },
   jaeger: { name: 'Jäger', team: 'dorf', sym: '🎯',
     text: 'Wenn du stirbst, egal ob nachts oder durch das Dorf, reißt du mit deiner Flinte einen Menschen deiner Wahl mit in den Tod.' },
   amor: { name: 'Amor', team: 'dorf', sym: '💘',
@@ -930,7 +939,7 @@ const NACHT = {
     const h = aktiv(G, 'hexe'); if (!h || (!G.hexeHeil && !G.hexeGift)) return false;
     const opfer = [G.N.infekt ? null : G.N.opfer, G.N.boese, G.N.weiss, ...(G.N.raetsel || [])].filter((x, i, a) => x && a.indexOf(x) === i);
     const giftZiele = lebendeIds(G).filter(i => i !== h.id);
-    const ans = await frage(G, io, { type: 'hexe', ids: [h.id], titel: 'Hexe', text: opfer.length ? 'Heute Nacht hat es getroffen:' : 'Heute Nacht wurde niemand angegriffen.', opfer, heil: G.hexeHeil, gift: G.hexeGift, giftZiele, ziele: giftZiele });
+    const ans = await frage(G, io, { type: 'hexe', ids: [h.id], titel: 'Hexe', text: 'Grüner Trank = jemanden retten. Roter Trank = jemanden töten. Jeder Trank geht nur einmal im Spiel.', opfer, heil: G.hexeHeil, gift: G.hexeGift, giftZiele, ziele: giftZiele });
     const a = ans[h.id] || {};
     if (a.heil && G.hexeHeil && opfer.includes(a.heil)) { G.N.heil = a.heil; G.hexeHeil = false; notiz(G, 'Die Hexe (' + h.name + ') heilt ' + nm(G, a.heil) + '.'); }
     if (a.gift && G.hexeGift && giftZiele.includes(a.gift)) { G.N.gift = a.gift; G.hexeGift = false; notiz(G, 'Die Hexe (' + h.name + ') vergiftet ' + nm(G, a.gift) + '.'); }
@@ -1260,7 +1269,7 @@ const Q = new URLSearchParams(location.search);
 const LOCAL = Q.get('lokal') === '1';
 const TEST = LOCAL || Q.get('test') === '1';
 const SCHNELL = Q.get('schnell') === '1';
-const APP_V = '15';
+const APP_V = '16';
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function randomCode() { let s = ''; for (let i = 0; i < 4; i++) s += CODE_ABC[Math.floor(Math.random() * CODE_ABC.length)]; return s; }
@@ -2509,7 +2518,7 @@ function karteVorne(pr) {
   if (pr.kraftWeg) h.push(['rot', 'Du hast deine Fähigkeit verloren, weil das Dorf seinen Ältesten getötet hat.']);
   if (pr.liebe) h.push(['rot', '❤ Du bist verliebt in ' + pr.liebe.name + (pr.liebe.alive ? '' : ' (tot)') + '.' + (pr.liebe.gemischt ? ' Ihr gehört zu verschiedenen Seiten und spielt zu zweit gegen alle.' : '')]);
   if (pr.rudel && pr.rudel.length) h.push(['', '🐺 Dein Rudel: ' + pr.rudel.map(w => w.name + (w.alive ? '' : ' ✝')).join(', ')]);
-  if (pr.traenke) h.push(['', '🧪 Heiltrank: ' + (pr.traenke.heil ? 'noch da' : 'benutzt') + ' · Gifttrank: ' + (pr.traenke.gift ? 'noch da' : 'benutzt')]);
+  if (pr.traenke) h.push(['', '💚 Retten (Heiltrank): ' + (pr.traenke.heil ? 'noch da' : 'benutzt') + ' · ☠ Töten (Gifttrank): ' + (pr.traenke.gift ? 'noch da' : 'benutzt')]);
   if (pr.wissen && pr.wissen.length) h.push(['', 'Was du weißt:<br>' + pr.wissen.map(w => 'Nacht ' + w.nacht + ': ' + esc(w.name) + (w.rolle ? (w.tot ? ' war ' : ' ist ') + esc(rollenName(w.rolle)) + (w.inf ? ' (verwandelt)' : '') : w.wolf ? ': Wolf dabei!' : ': kein Wolf')).join('<br>'), true]);
   if (pr.rolle === 'fuchs' && pr.spuernase === false) h.push(['', 'Deine Spürnase ist weg.']);
   if (pr.rolle === 'urwolf') h.push(['', pr.biss ? 'Dein Biss ist noch frei.' : 'Du hast deinen Biss schon benutzt.']);
@@ -2545,14 +2554,29 @@ function reqHtml(r, pr) {
   if (r.type === 'jn') return kopf + (r.mein !== null ? '<div class="hinweis gruen">✓ ' + (r.mein ? esc(r.ja || 'Ja') : esc(r.nein || 'Nein')) + '. Schließ die Augen.</div>'
     : '<div class="spalte"><button class="btn rot gross" data-p="jn" data-v="ja">' + esc(r.ja || 'Ja') + '</button><button class="btn gross" data-p="jn" data-v="nein">' + esc(r.nein || 'Nein') + '</button></div>');
   if (r.type === 'hexe') {
-    if (r.mein !== null) return kopf + '<div class="hinweis gruen">✓ ' + (r.mein.heil || r.mein.gift ? [r.mein.heil ? 'Geheilt: ' + esc(nameVon(r.opfer, r.mein.heil)) : '', r.mein.gift ? 'Vergiftet: ' + esc(nameVon(r.giftZiele, r.mein.gift)) : ''].filter(Boolean).join(' · ') : 'Keinen Trank benutzt') + '. Schließ die Augen.</div>';
+    const ich = CL.priv && CL.priv.id, wen = o => o.id === ich ? 'dich' : esc(o.name);
+    if (r.mein !== null) {
+      const t = [r.mein.heil ? 'Du rettest ' + (r.mein.heil === ich ? 'dich selbst' : esc(nameVon(r.opfer, r.mein.heil))) : '', r.mein.gift ? 'Du tötest ' + esc(nameVon(r.giftZiele, r.mein.gift)) : ''].filter(Boolean);
+      return kopf + '<div class="hinweis gruen">✓ ' + (t.length ? t.join('. ') : 'Du tust heute nichts') + '. Schließ die Augen.</div>';
+    }
     const H2 = PS.hexe;
-    return kopf + (r.opfer.length ? '<div class="wahlgrid">' + r.opfer.map(o => '<button class="wbtn heil' + (H2.heil === o.id ? ' sel' : '') + '"' + (r.heil ? ' data-p="hheil" data-v="' + o.id + '"' : ' disabled') + '>' + esc(o.name) +
-      '<small>' + (r.heil ? (H2.heil === o.id ? '✓ wird geheilt' : 'antippen zum Heilen') : 'kein Heiltrank mehr') + '</small></button>').join('') + '</div>' : '') +
-      (r.gift ? '<button class="btn' + (H2.offen ? ' rot' : '') + ' voll" data-p="hgift">☠ Gifttrank ' + (H2.offen ? 'benutzen: wen?' : 'benutzen') + '</button>' +
-        (H2.offen ? '<div class="wahlgrid">' + r.giftZiele.map(z => '<button class="wbtn' + (H2.gift === z.id ? ' sel' : '') + '" data-p="hgz" data-v="' + z.id + '">' + esc(z.name) + '</button>').join('') + '</div>' : '')
-        : '<div class="hinweis">Dein Gifttrank ist verbraucht.</div>') +
-      '<button class="btn rot gross" data-p="hOk"' + (wartet || (H2.offen && !H2.gift) ? ' disabled' : '') + '>' + (H2.heil || H2.gift ? 'Fertig' : 'Keinen Trank benutzen') + '</button>';
+    // Retten
+    let rt = '<div class="hxbox retten"><div class="hxk">💚 RETTEN <small>Heiltrank</small></div>';
+    if (!r.opfer.length) rt += '<p>Heute Nacht wurde niemand angegriffen. Es gibt niemanden zu retten.</p>';
+    else rt += '<p>Die Wölfe haben heute Nacht ' + r.opfer.map(o => '<b>' + wen(o) + '</b>').join(' und ') + ' angegriffen.' +
+      (!r.heil ? ' Deinen Heiltrank hast du aber schon benutzt.' : r.opfer.length > 1 ? ' Du kannst einen davon retten.' : ' Willst du ' + (r.opfer[0].id === ich ? 'dich' : esc(r.opfer[0].name)) + ' retten?') + '</p>';
+    if (r.opfer.length && r.heil) rt += '<div class="wahlgrid">' + r.opfer.map(o => '<button class="wbtn heil' + (H2.heil === o.id ? ' sel' : '') + '" data-p="hheil" data-v="' + o.id + '">' +
+      (o.id === ich ? 'Mich' : esc(o.name)) + ' retten</button>').join('') + '<button class="wbtn nein' + (!H2.heil ? ' sel' : '') + '" data-p="hheil" data-v="">Nicht retten</button></div>';
+    else if (!r.heil && !r.opfer.length) rt += '<p class="mut klein" style="margin:0">Deinen Heiltrank hast du schon benutzt.</p>';
+    rt += '</div>';
+    // Töten
+    let tt = '<div class="hxbox toeten"><div class="hxk">☠ TÖTEN <small>Gifttrank</small></div>';
+    if (!r.gift) tt += '<p style="margin-bottom:0">Deinen Gifttrank hast du schon benutzt.</p>';
+    else tt += '<p>Willst du jemanden mit deinem Gift töten?</p><div class="wahlgrid"><button class="wbtn nein' + (!H2.gift ? ' sel' : '') + '" data-p="hgz" data-v="">Niemanden töten</button>' +
+      r.giftZiele.map(z => '<button class="wbtn' + (H2.gift === z.id ? ' sel' : '') + '" data-p="hgz" data-v="' + z.id + '">' + esc(z.name) + '</button>').join('') + '</div>';
+    tt += '</div>';
+    const was = [H2.heil ? (H2.heil === ich ? 'mich retten' : esc(nameVon(r.opfer, H2.heil)) + ' retten') : '', H2.gift ? esc(nameVon(r.giftZiele, H2.gift)) + ' töten' : ''].filter(Boolean);
+    return kopf + rt + tt + '<button class="btn rot gross" data-p="hOk"' + (wartet ? ' disabled' : '') + '>Fertig: ' + (was.length ? was.join(' und ') : 'heute nichts tun') + '</button>';
   }
   if (r.type === 'woelfe') {
     const mein = r.mein && r.mein[0];
@@ -2641,9 +2665,8 @@ function handyKlick(h, v) {
     case 'w': if (!r) return; if ((r.anzahl || 1) === 1) PS.sel = [v]; else PS.sel = PS.sel.includes(v) ? PS.sel.filter(x => x !== v) : PS.sel.concat(v).slice(-(r.anzahl || 1)); break;
     case 'wOk': if (r && PS.sel.length === (r.anzahl || 1)) senden(r.rid, PS.sel.slice()); return;
     case 'wOhne': if (r) senden(r.rid, []); return;
-    case 'hheil': PS.hexe.heil = PS.hexe.heil === v ? null : v; break;
-    case 'hgift': PS.hexe.offen = !PS.hexe.offen; if (!PS.hexe.offen) PS.hexe.gift = null; break;
-    case 'hgz': PS.hexe.gift = PS.hexe.gift === v ? null : v; break;
+    case 'hheil': PS.hexe.heil = v || null; break;
+    case 'hgz': PS.hexe.gift = v || null; break;
     case 'hOk': if (r) senden(r.rid, { heil: PS.hexe.heil, gift: PS.hexe.gift }); return;
   }
   render();
